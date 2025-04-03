@@ -3,11 +3,12 @@
 client_id = "18861815013c105ea81bd252767d9a6e"
 name = "easy-ship"
 handle = "easy-ship-3"
-application_url = "https://example.com/"
+application_url = "https://hazard-pan-wto-buying.trycloudflare.com"
 embedded = true
 
 [build]
 include_config_on_deploy = true
+automatically_update_urls_on_dev = true
 
 [webhooks]
 api_version = "2025-04"
@@ -25,7 +26,11 @@ api_version = "2025-04"
 scopes = "write_products"
 
 [auth]
-redirect_urls = [ "https://example.com/api/auth" ]
+redirect_urls = [
+  "https://hazard-pan-wto-buying.trycloudflare.com/auth/callback",
+  "https://hazard-pan-wto-buying.trycloudflare.com/auth/shopify/callback",
+  "https://hazard-pan-wto-buying.trycloudflare.com/api/auth/callback"
+]
 
 [pos]
 embedded = false
