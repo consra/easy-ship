@@ -114,8 +114,8 @@ export default function SamedayServices() {
 
   const handleEditSubmit = useCallback(() => {
     if (!editingService) return;
-    
-    setServices(services.map(service => 
+
+    setServices(services.map(service =>
       service.samedayId === editingService.samedayId ? editingService : service
     ));
     setIsEditModalOpen(false);
@@ -166,7 +166,7 @@ export default function SamedayServices() {
             <p>Configure and manage your delivery services. Toggle services on or off as needed.</p>
           </Banner>
         </Layout.Section>
-        
+
         <Layout.Section>
           <Card>
             <DataTable
@@ -267,7 +267,7 @@ export default function SamedayServices() {
                 value={editingService.enabled.toString()}
                 onChange={(value) => handleEditChange('enabled', value === 'true')}
               />
-              
+
               <div style={{ marginTop: '16px', padding: '12px', backgroundColor: '#f4f6f8', borderRadius: '4px' }}>
                 <div>
                   <Text as="p" variant="bodyMd"><strong>Sameday ID:</strong> {editingService.samedayId}</Text>

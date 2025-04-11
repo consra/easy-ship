@@ -6,6 +6,7 @@ import { NavMenu } from "@shopify/app-bridge-react";
 import polarisStyles from "@shopify/polaris/build/esm/styles.css?url";
 
 import { authenticate } from "../shopify.server";
+import { AuthProvider } from "app/context/AuthContext";
 
 export const links = () => [{ rel: "stylesheet", href: polarisStyles }];
 
@@ -20,13 +21,15 @@ export default function App() {
 
   return (
     <AppProvider isEmbeddedApp apiKey={apiKey}>
-      <NavMenu>
-        <Link to="/app" rel="home">
-          Home
-        </Link>
-        <Link to="/app/sameday">Sameday integration</Link>
-      </NavMenu>
-      <Outlet />
+      <AuthProvider>
+        <NavMenu>
+          <Link to="/app" rel="home">
+            Home
+          </Link>
+          <Link to="/app/sameday/home">Sameday integration</Link>
+        </NavMenu>
+        <Outlet />
+      </AuthProvider>
     </AppProvider>
   );
 }

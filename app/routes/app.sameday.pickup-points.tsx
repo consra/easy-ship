@@ -101,7 +101,7 @@ export default function SamedayPickupPoints() {
     <Page
       title="Sameday Pickup Points"
       primaryAction={
-        <Button primary onClick={handleModalChange}>Add Pickup Point</Button>
+        <Button variant="primary" onClick={handleModalChange}>Add Pickup Point</Button>
       }
     >
       <LegacyCard>
@@ -111,7 +111,7 @@ export default function SamedayPickupPoints() {
           renderItem={(point) => {
             const { id, name, address, contactPerson, phone, default: isDefault } = point;
             const defaultBadge = isDefault ? (
-              <Badge status="success">Default</Badge>
+              <Badge tone="success">Default</Badge>
             ) : null;
             return (
               <ResourceItem

@@ -1,12 +1,6 @@
-import { useState, useCallback } from "react";
-import { Outlet, useNavigate, useLocation } from "@remix-run/react";
-import {
-  Frame,
-  Navigation,
-  Page,
-  LegacyCard,
-  Icon
-} from "@shopify/polaris";
+import { Outlet, useLocation, useNavigate } from "@remix-run/react";
+import { Card, Frame, Page } from "@shopify/polaris";
+import { useAuth } from "app/context/AuthContext";
 
 // Custom icon components using emojis with larger size
 const SettingsIcon = () => <span style={{ fontSize: '20px' }}>⚙️</span>;
@@ -17,117 +11,95 @@ const AwbsIcon = () => <span style={{ fontSize: '20px' }}>📦</span>;
 export default function SamedayPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { isAuthenticated } = useAuth();
 
-  // Determine which menu item is selected based on the current path
-  const getSelectedItem = () => {
-    const path = location.pathname;
-    if (path.includes('/app/sameday/settings')) return '/app/sameday/settings';
-    if (path.includes('/app/sameday/services')) return '/app/sameday/services';
-    if (path.includes('/app/sameday/pickup-points')) return '/app/sameday/pickup-points';
-    if (path.includes('/app/sameday/awbs')) return '/app/sameday/awbs';
-    return '/app/sameday/settings';
-  };
+  const menuItems = [
+    {
+      label: 'Settings',
+      path: '/app/sameday/settings',
+      icon: <SettingsIcon />,
+    },
+    {
+      label: 'Services',
+      path: '/app/sameday/services',
+      icon: <ServicesIcon />,
+    },
+    {
+      label: 'Pickup Points',
+      path: '/app/sameday/pickup-points',
+      icon: <PickupPointsIcon />,
+    },
+    {
+      label: 'AWBs',
+      path: '/app/sameday/awbs',
+      icon: <AwbsIcon />,
+    },
+  ];
 
-  // Custom navigation with increased spacing
+  const renderMenuItem = (item: { label: string, path: string, icon: React.ReactNode }) => (
+    <div
+      key={item.path}
+      style={{
+        padding: '15px 20px',
+        marginBottom: '15px',
+        display: 'flex',
+        alignItems: 'center',
+        cursor: !isAuthenticated ? 'not-allowed' : 'pointer',
+        backgroundColor: isAuthenticated && location.pathname.includes(item.path) ? '#e4e5e7' : 'transparent',
+        color: !isAuthenticated ? '#c4c4c4' : 'inherit',
+      }}
+      onClick={() => {
+        if (isAuthenticated) {
+          navigate(item.path);
+        }
+      }}
+      title={!isAuthenticated ? 'You must be authenticated to access this section.' : ''}
+      aria-disabled={!isAuthenticated}
+    >
+      {item.icon}
+      <span style={{ fontSize: '16px', marginLeft: '12px' }}>{item.label}</span>
+    </div>
+  );
+
   return (
     <Frame>
       <div style={{ display: 'flex', height: '100vh' }}>
-        {/* Custom sidebar with more spacing */}
-        <div style={{ 
-          width: '240px', 
-          backgroundColor: '#f4f6f8', 
-          borderRight: '1px solid #dfe3e8',
-          padding: '20px 0'
-        }}>
-          {/* Title with bottom margin for spacing */}
-          <div style={{ 
-            fontSize: '24px', 
-            fontWeight: 'bold', 
-            padding: '0 20px',
-            marginBottom: '30px' 
-          }}>
+        <div
+          style={{
+            width: '240px',
+            backgroundColor: '#f4f6f8',
+            borderRight: '1px solid #dfe3e8',
+            padding: '20px 0'
+          }}
+        >
+          <div
+            style={{
+              fontSize: '24px',
+              fontWeight: 'bold',
+              padding: '0 20px',
+              marginBottom: '30px',
+              cursor: 'pointer',
+            }}
+            onClick={() => navigate('/app/sameday/home')}
+          >
             Sameday
           </div>
-          
-          {/* Menu items with increased spacing */}
+
+          {/* Render all menu items */}
           <div>
-            {/* Settings */}
-            <div 
-              style={{ 
-                padding: '15px 20px',
-                marginBottom: '15px',
-                display: 'flex',
-                alignItems: 'center',
-                cursor: 'pointer',
-                backgroundColor: location.pathname.includes('/app/sameday/settings') ? '#e4e5e7' : 'transparent'
-              }}
-              onClick={() => navigate('/app/sameday/settings')}
-            >
-              <SettingsIcon />
-              <span style={{ fontSize: '16px', marginLeft: '12px' }}>Settings</span>
-            </div>
-            
-            {/* Services */}
-            <div 
-              style={{ 
-                padding: '15px 20px',
-                marginBottom: '15px',
-                display: 'flex',
-                alignItems: 'center',
-                cursor: 'pointer',
-                backgroundColor: location.pathname.includes('/app/sameday/services') ? '#e4e5e7' : 'transparent'
-              }}
-              onClick={() => navigate('/app/sameday/services')}
-            >
-              <ServicesIcon />
-              <span style={{ fontSize: '16px', marginLeft: '12px' }}>Services</span>
-            </div>
-            
-            {/* Pickup Points */}
-            <div 
-              style={{ 
-                padding: '15px 20px',
-                marginBottom: '15px',
-                display: 'flex',
-                alignItems: 'center',
-                cursor: 'pointer',
-                backgroundColor: location.pathname.includes('/app/sameday/pickup-points') ? '#e4e5e7' : 'transparent'
-              }}
-              onClick={() => navigate('/app/sameday/pickup-points')}
-            >
-              <PickupPointsIcon />
-              <span style={{ fontSize: '16px', marginLeft: '12px' }}>Pickup Points</span>
-            </div>
-            
-            {/* AWBs */}
-            <div 
-              style={{ 
-                padding: '15px 20px',
-                marginBottom: '15px',
-                display: 'flex',
-                alignItems: 'center',
-                cursor: 'pointer',
-                backgroundColor: location.pathname.includes('/app/sameday/awbs') ? '#e4e5e7' : 'transparent'
-              }}
-              onClick={() => navigate('/app/sameday/awbs')}
-            >
-              <AwbsIcon />
-              <span style={{ fontSize: '16px', marginLeft: '12px' }}>AWBs</span>
-            </div>
+            {menuItems.map(renderMenuItem)}
           </div>
         </div>
-        
-        {/* Main content */}
+
+        {/* Main content on the right side */}
         <div style={{ flex: 1, padding: '20px', overflow: 'auto' }}>
           <Page fullWidth>
-            <LegacyCard>
-              <LegacyCard.Section>
-                <Outlet />
-              </LegacyCard.Section>
-            </LegacyCard>
+            <Card>
+              <Outlet />
+            </Card>
           </Page>
         </div>
       </div>
     </Frame>
   );
-} 
+}
