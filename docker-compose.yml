@@ -1,0 +1,34 @@
+version: '3.8'
+
+services:
+  sameday-mock-server:
+    build:
+      context: .
+      dockerfile: Dockerfile.python
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./debug:/app
+    environment:
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=easy-ship
+      - POSTGRES_PASSWORD=easy-ship
+      - POSTGRES_DB=easy-ship
+    depends_on:
+      - postgres
+    command: python /app/sameday_server.py
+
+  postgres:
+    image: postgres:17
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=easy-ship
+      - POSTGRES_PASSWORD=easy-ship
+      - POSTGRES_DB=easy-ship
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:

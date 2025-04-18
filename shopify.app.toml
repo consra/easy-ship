@@ -1,25 +1,25 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
 client_id = "18861815013c105ea81bd252767d9a6e"
+application_url = "https://ethiopia-enrollment-israel-periodically.trycloudflare.com"
+embedded = true
 name = "easy-ship"
 handle = "easy-ship-3"
-application_url = "https://hazard-pan-wto-buying.trycloudflare.com"
-embedded = true
 
 [build]
-include_config_on_deploy = true
 automatically_update_urls_on_dev = true
+include_config_on_deploy = true
 
 [webhooks]
 api_version = "2025-04"
 
   [[webhooks.subscriptions]]
-  topics = [ "app/uninstalled" ]
-  uri = "/webhooks/app/uninstalled"
-
-  [[webhooks.subscriptions]]
   topics = [ "app/scopes_update" ]
   uri = "/webhooks/app/scopes_update"
+
+  [[webhooks.subscriptions]]
+  topics = [ "app/uninstalled" ]
+  uri = "/webhooks/app/uninstalled"
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
@@ -27,9 +27,9 @@ scopes = "write_products"
 
 [auth]
 redirect_urls = [
-  "https://hazard-pan-wto-buying.trycloudflare.com/auth/callback",
-  "https://hazard-pan-wto-buying.trycloudflare.com/auth/shopify/callback",
-  "https://hazard-pan-wto-buying.trycloudflare.com/api/auth/callback"
+  "https://ethiopia-enrollment-israel-periodically.trycloudflare.com/auth/callback",
+  "https://ethiopia-enrollment-israel-periodically.trycloudflare.com/auth/shopify/callback",
+  "https://ethiopia-enrollment-israel-periodically.trycloudflare.com/api/auth/callback"
 ]
 
 [pos]

@@ -1,216 +1,155 @@
-import { useState, useCallback } from "react";
+import { useState } from "react";
+import { json, type LoaderFunctionArgs } from "@remix-run/node";
+import { useLoaderData } from "@remix-run/react";
 import {
   Page,
   LegacyCard,
-  ResourceList,
-  ResourceItem,
-  Button,
   Text,
   Badge,
-  Modal,
-  FormLayout,
-  TextField,
-  Select,
-  EmptyState
+  EmptyState,
+  Banner,
+  DataTable
 } from "@shopify/polaris";
+import { authenticate } from "app/shopify.server";
+import { SamedayClient } from "app/lib/sameday/client";
+import { SamedayGetPickupPointsRequest } from "app/lib/sameday/requests/pickup-points";
 
 interface PickupPoint {
   id: number;
+  samedayId: number;
   name: string;
+  city: string;
+  county: string;
+  country: string;
   address: string;
   contactPerson: string;
   phone: string;
+  email: string;
+  status: string;
   default: boolean;
 }
 
+export const loader = async ({ request }: LoaderFunctionArgs) => {
+  await authenticate.admin(request);
+  
+  try {
+    // Create Sameday client
+    const client = new SamedayClient(
+      process.env.SAMEDAY_USERNAME || 'test',
+      process.env.SAMEDAY_PASSWORD || 'test',
+      process.env.SAME_DAY_API_URL || 'http://localhost:5000',
+      'Shopify App',
+      '1.0.0'
+    );
+    
+    // Create request for pickup points
+    const pickupPointsRequest = new SamedayGetPickupPointsRequest();
+    
+    // Send request directly through client
+    const response = await client.getPickupPoints(pickupPointsRequest);
+    
+    // Transform response to our PickupPoint interface
+    const pickupPoints = response.getPickupPoints().map((point: any): PickupPoint => ({
+      id: point.id,
+      samedayId: point.samedayId,
+      name: point.name,
+      city: point.city,
+      county: point.county,
+      country: point.country,
+      address: point.address,
+      contactPerson: point.contactPerson,
+      phone: point.phone,
+      email: point.email,
+      status: point.status,
+      default: point.default
+    }));
+    
+    return json({ 
+      pickupPoints,
+      error: null
+    });
+  } catch (err: any) {
+    console.error('Error fetching pickup points:', err);
+    const errorMessage = err instanceof Error ? err.message : 'An error occurred while fetching pickup points';
+    
+    return json({ 
+      pickupPoints: [],
+      error: errorMessage
+    });
+  }
+};
+
 export default function SamedayPickupPoints() {
-  const [pickupPoints, setPickupPoints] = useState<PickupPoint[]>([
-    {
-      id: 1,
-      name: 'Main Warehouse',
-      address: '123 Main St, City',
-      contactPerson: 'John Doe',
-      phone: '123-456-7890',
-      default: true,
-    },
-    {
-      id: 2,
-      name: 'Secondary Location',
-      address: '456 Second Ave, City',
-      contactPerson: 'Jane Smith',
-      phone: '098-765-4321',
-      default: false,
-    },
+  const { pickupPoints, error } = useLoaderData<typeof loader>();
+
+  const getStatusBadge = (status: string): JSX.Element => {
+    return status === 'active' ? (
+      <Badge tone="success">Active</Badge>
+    ) : (
+      <Badge tone="critical">Inactive</Badge>
+    );
+  };
+
+  const getDefaultBadge = (isDefault: boolean): JSX.Element | null => {
+    return isDefault ? (
+      <Badge tone="success">Default</Badge>
+    ) : null;
+  };
+
+  // Prepare data for the table
+  const rows = pickupPoints.map((point: PickupPoint) => [
+    <Text variant="bodyMd" fontWeight="bold" as="h3">{point.name}</Text>,
+    point.samedayId,
+    `${point.city}, ${point.county}`,
+    point.contactPerson,
+    point.phone,
+    <div style={{ display: 'flex', gap: '8px' }}>
+      {getStatusBadge(point.status)}
+      {getDefaultBadge(point.default)}
+    </div>
   ]);
 
-  const [modalActive, setModalActive] = useState(false);
-  const [name, setName] = useState('');
-  const [address, setAddress] = useState('');
-  const [contactPerson, setContactPerson] = useState('');
-  const [phone, setPhone] = useState('');
-  const [isDefault, setIsDefault] = useState('false');
-
-  const handleModalChange = useCallback(() => setModalActive(!modalActive), [modalActive]);
-  
-  const handleNameChange = useCallback((value: string) => setName(value), []);
-  const handleAddressChange = useCallback((value: string) => setAddress(value), []);
-  const handleContactPersonChange = useCallback((value: string) => setContactPerson(value), []);
-  const handlePhoneChange = useCallback((value: string) => setPhone(value), []);
-  const handleDefaultChange = useCallback((value: string) => setIsDefault(value), []);
-
-  const setAsDefault = useCallback((id: number) => {
-    setPickupPoints(
-      pickupPoints.map((point) => ({
-        ...point,
-        default: point.id === id,
-      }))
-    );
-  }, [pickupPoints]);
-
-  const handleAddPickupPoint = useCallback(() => {
-    const newPoint = {
-      id: pickupPoints.length + 1,
-      name,
-      address,
-      contactPerson,
-      phone,
-      default: isDefault === 'true',
-    };
-    
-    if (newPoint.default) {
-      setPickupPoints(
-        pickupPoints.map((point) => ({
-          ...point,
-          default: false,
-        }))
-      );
-    }
-    
-    setPickupPoints([...pickupPoints, newPoint]);
-    setModalActive(false);
-    
-    // Reset form
-    setName('');
-    setAddress('');
-    setContactPerson('');
-    setPhone('');
-    setIsDefault('false');
-  }, [pickupPoints, name, address, contactPerson, phone, isDefault]);
-
   return (
-    <Page
-      title="Sameday Pickup Points"
-      primaryAction={
-        <Button variant="primary" onClick={handleModalChange}>Add Pickup Point</Button>
-      }
-    >
-      <LegacyCard>
-        <ResourceList
-          resourceName={{ singular: 'pickup point', plural: 'pickup points' }}
-          items={pickupPoints}
-          renderItem={(point) => {
-            const { id, name, address, contactPerson, phone, default: isDefault } = point;
-            const defaultBadge = isDefault ? (
-              <Badge tone="success">Default</Badge>
-            ) : null;
-            return (
-              <ResourceItem
-                id={id.toString()}
-                accessibilityLabel={`View details for ${name}`}
-                onClick={() => {}}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div>
-                    <Text variant="bodyMd" fontWeight="bold" as="h3">
-                      {name} {defaultBadge}
-                    </Text>
-                    <div>Address: {address}</div>
-                    <div>Contact: {contactPerson}</div>
-                    <div>Phone: {phone}</div>
-                  </div>
-                  {!isDefault && (
-                    <Button 
-                      onClick={() => setAsDefault(id)}
-                    >
-                      Set as Default
-                    </Button>
-                  )}
-                </div>
-              </ResourceItem>
-            );
-          }}
-          emptyState={
-            <EmptyState
-              heading="No pickup points found"
-              image=""
-            >
-              <p>Add pickup points to manage your shipping locations.</p>
-            </EmptyState>
-          }
-        />
-      </LegacyCard>
+    <Page title="Sameday Pickup Points">
+      {error && (
+        <div style={{ marginBottom: '16px' }}>
+          <Banner status="critical">
+            <p>{error}</p>
+          </Banner>
+        </div>
+      )}
 
-      {/* <Modal
-        open={modalActive}
-        onClose={handleModalChange}
-        title="Add Pickup Point"
-        primaryAction={{
-          content: 'Add',
-          onAction: handleAddPickupPoint,
-        }}
-        secondaryActions={[
-          {
-            content: 'Cancel',
-            onAction: handleModalChange,
-          },
-        ]}
-      >
-        <Modal.Section>
-          <FormLayout>
-            <TextField
-              label="Name"
-              value={name}
-              onChange={handleNameChange}
-              autoComplete="off"
-              requiredIndicator
-            />
-            
-            <TextField
-              label="Address"
-              value={address}
-              onChange={handleAddressChange}
-              autoComplete="off"
-              requiredIndicator
-            />
-            
-            <TextField
-              label="Contact Person"
-              value={contactPerson}
-              onChange={handleContactPersonChange}
-              autoComplete="off"
-              requiredIndicator
-            />
-            
-            <TextField
-              label="Phone"
-              value={phone}
-              onChange={handlePhoneChange}
-              autoComplete="off"
-              requiredIndicator
-            />
-            
-            <Select
-              label="Default"
-              options={[
-                {label: 'Yes', value: 'true'},
-                {label: 'No', value: 'false'},
-              ]}
-              onChange={handleDefaultChange}
-              value={isDefault}
-            />
-          </FormLayout>
-        </Modal.Section>
-      </Modal> */}
+      <LegacyCard>
+        {pickupPoints.length === 0 ? (
+          <EmptyState
+            heading="No pickup points found"
+            image=""
+          >
+            <p>No pickup points available.</p>
+          </EmptyState>
+        ) : (
+          <DataTable
+            columnContentTypes={[
+              'text',
+              'numeric',
+              'text',
+              'text',
+              'text',
+              'text'
+            ]}
+            headings={[
+              'Name',
+              'Sameday ID',
+              'Location',
+              'Contact Person',
+              'Phone',
+              'Status'
+            ]}
+            rows={rows}
+            footerContent={`Showing ${pickupPoints.length} pickup points`}
+          />
+        )}
+      </LegacyCard>
     </Page>
   );
 } 
