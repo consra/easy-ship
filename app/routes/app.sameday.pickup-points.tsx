@@ -38,7 +38,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     const client = new SamedayClient(
       process.env.SAMEDAY_USERNAME || 'test',
       process.env.SAMEDAY_PASSWORD || 'test',
-      process.env.SAME_DAY_API_URL || 'http://localhost:5000',
+      process.env.SAME_DAY_API_URL || 'http://localhost:5001',
       'Shopify App',
       '1.0.0',
       shop

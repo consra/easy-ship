@@ -901,31 +901,43 @@ pickup_points = [
     }
 ]
 
-awbs = [
-    {
-        "id": 1,
-        "awbNumber": "AWB12345678",
-        "date": "2023-05-15",
-        "status": "Delivered",
-        "service": "Standard Delivery",
-        "recipient": "John Doe"
-    },
-    {
-        "id": 2,
-        "awbNumber": "AWB87654321",
-        "date": "2023-05-16",
-        "status": "In Transit",
-        "service": "Express Delivery",
-        "recipient": "Jane Smith"
-    },
-    {
-        "id": 3,
-        "awbNumber": "AWB11223344",
-        "date": "2023-05-17",
-        "status": "Pending",
-        "service": "Same Day Delivery",
-        "recipient": "Bob Johnson"
-    }
+const awbs = [
+  {
+    id: 1,
+    awbNumber: "AWB12345678",
+    date: "2023-05-15",
+    status: "Delivered",
+    service: "Standard Delivery",
+    recipient: "John Doe",
+    delivered: true,
+    canceled: false,
+    trackingUrl: "https://sameday.ro/#awb=AWB12345678",
+    pdfLink: "https://sameday.ro/files/awb/AWB12345678.pdf"
+  },
+  {
+    id: 2,
+    awbNumber: "AWB87654321",
+    date: "2023-05-16",
+    status: "In Transit",
+    service: "Express Delivery",
+    recipient: "Jane Smith",
+    delivered: false,
+    canceled: false,
+    trackingUrl: "https://sameday.ro/#awb=AWB87654321",
+    pdfLink: "https://sameday.ro/files/awb/AWB87654321.pdf"
+  },
+  {
+    id: 3,
+    awbNumber: "AWB11223344",
+    date: "2023-05-17",
+    status: "Pending",
+    service: "Same Day Delivery",
+    recipient: "Bob Johnson",
+    delivered: false,
+    canceled: false,
+    trackingUrl: "https://sameday.ro/#awb=AWB11223344",
+    pdfLink: "https://sameday.ro/files/awb/AWB11223344.pdf"
+  }
 ]
 
 lockers = [
@@ -1126,5 +1138,5 @@ def add_cors_headers(response):
     return response
 
 if __name__ == '__main__':
-    print("Starting Sameday Mock Server on http://localhost:5000")
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    print("Starting Sameday Mock Server on http://localhost:5001")
+    app.run(debug=True, host='0.0.0.0', port=5001)

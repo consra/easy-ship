@@ -80,7 +80,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     const client = new SamedayClient(
       username,
       password,
-      process.env.SAME_DAY_API_URL || "http://localhost:5000",
+      process.env.SAME_DAY_API_URL || "http://localhost:5001",
       'Shopify App',
       '1.0.0',
       shop

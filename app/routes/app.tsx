@@ -21,7 +21,7 @@ export default function App() {
 
   return (
     <AppProvider isEmbeddedApp apiKey={apiKey}>
-      <AuthProvider>
+      {/* <AuthProvider> */}
         <NavMenu>
           <Link to="/app" rel="home">
             Home
@@ -29,7 +29,7 @@ export default function App() {
           <Link to="/app/sameday/settings">Sameday integration</Link>
         </NavMenu>
         <Outlet />
-      </AuthProvider>
+      {/* </AuthProvider> */}
     </AppProvider>
   );
 }
