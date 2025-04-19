@@ -1,13 +1,14 @@
 import { LoaderFunctionArgs } from "@remix-run/node";
 import { useLoaderData } from "@remix-run/react";
-// import emptyStateImage from "@shopify/polaris/images/empty-state.svg";
+import { authenticate } from "app/shopify.server";
 
 import {
   Badge,
+  Box,
   Button,
   ButtonGroup,
   Card,
-  EmptyState,
+  EmptySearchResult,
   Filters,
   Page,
   ResourceItem,
@@ -32,14 +33,17 @@ interface Awb {
 }
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
+  const { session } = await authenticate.admin(request);
+  const shop = session.shop;
+
   try {
-    // Create Sameday client
     const client = new SamedayClient(
       process.env.SAMEDAY_USERNAME || "test",
       process.env.SAMEDAY_PASSWORD || "test",
       process.env.SAME_DAY_API_URL || "http://localhost:5001",
       "Shopify App",
-      "1.0.0"
+      "1.0.0",
+      shop,
     );
 
     const awbsRequest = new SamedayGetAwbsRequest();
@@ -69,7 +73,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 };
 
 export default function SamedayAwbs() {
-  const { awbs, error } = useLoaderData<typeof loader>();
+  const { awbs } = useLoaderData<typeof loader>();
   const [queryValue, setQueryValue] = useState('');
 
   const handleQueryValueChange = useCallback(
@@ -96,6 +100,7 @@ export default function SamedayAwbs() {
   };
 
   const printAWB = useCallback((pdfLink: string, awbNumber: string) => {
+    // idk if this works
     console.log(`Printing AWB: ${awbNumber}`);
     const printWindow = window.open(pdfLink);
     if (printWindow) {
@@ -109,9 +114,10 @@ export default function SamedayAwbs() {
   }, []);
 
   const downloadAWB = useCallback((pdfLink: string, awbNumber: string) => {
+    // idk if this works
     console.log(`Downloading AWB: ${awbNumber}...`);
     const link = document.createElement("a");
-    link.href = 'https:\/\/sameday-api.demo.zitec.com\/api\/awb\/download\/1SDYLR1120277'// pdfLink;
+    link.href = pdfLink;
     link.download = `${awbNumber}.pdf`;
     document.body.appendChild(link);
     link.click();
@@ -204,13 +210,13 @@ export default function SamedayAwbs() {
             </Filters>
           }
           emptyState={
-            <EmptyState
-              heading="No AWBs found"
-              image={"https://cdn.shopify.com/s/files/1/0004/1234/5678/files/empty-state.svg?v=1234567890"}
-
-            >
-              <p>No AWBs match your search criteria.</p>
-            </EmptyState>
+            <Box padding="400">
+              <EmptySearchResult
+                title="No AWBs found"
+                description="No AWBs match your search criteria."
+                withIllustration
+              />
+            </Box>
           }
         />
       </Card>

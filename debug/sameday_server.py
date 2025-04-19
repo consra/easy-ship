@@ -901,42 +901,42 @@ pickup_points = [
     }
 ]
 
-const awbs = [
+awbs = [
   {
-    id: 1,
-    awbNumber: "AWB12345678",
-    date: "2023-05-15",
-    status: "Delivered",
-    service: "Standard Delivery",
-    recipient: "John Doe",
-    delivered: true,
-    canceled: false,
-    trackingUrl: "https://sameday.ro/#awb=AWB12345678",
-    pdfLink: "https://sameday.ro/files/awb/AWB12345678.pdf"
+    "id": 1,
+    "awbNumber": "AWB12345678",
+    "date": "2023-05-15",
+    "status": "Delivered",
+    "service": "Standard Delivery",
+    "recipient": "John Doe",
+    "delivered": True,
+    "canceled": False,
+    "trackingUrl": "https://sameday.ro/#awb=AWB12345678",
+    "pdfLink": "https://sameday.ro/files/awb/AWB12345678.pdf"
   },
   {
-    id: 2,
-    awbNumber: "AWB87654321",
-    date: "2023-05-16",
-    status: "In Transit",
-    service: "Express Delivery",
-    recipient: "Jane Smith",
-    delivered: false,
-    canceled: false,
-    trackingUrl: "https://sameday.ro/#awb=AWB87654321",
-    pdfLink: "https://sameday.ro/files/awb/AWB87654321.pdf"
+    "id": 2,
+    "awbNumber": "AWB87654321",
+    "date": "2023-05-16",
+    "status": "In Transit",
+    "service": "Express Delivery",
+    "recipient": "Jane Smith",
+    "delivered": False,
+    "canceled": False,
+    "trackingUrl": "https://sameday.ro/#awb=AWB87654321",
+    "pdfLink": "https://sameday.ro/files/awb/AWB87654321.pdf"
   },
   {
-    id: 3,
-    awbNumber: "AWB11223344",
-    date: "2023-05-17",
-    status: "Pending",
-    service: "Same Day Delivery",
-    recipient: "Bob Johnson",
-    delivered: false,
-    canceled: false,
-    trackingUrl: "https://sameday.ro/#awb=AWB11223344",
-    pdfLink: "https://sameday.ro/files/awb/AWB11223344.pdf"
+    "id": 3,
+    "awbNumber": "AWB11223344",
+    "date": "2023-05-17",
+    "status": "Pending",
+    "service": "Same Day Delivery",
+    "recipient": "Bob Johnson",
+    "delivered": False,
+    "canceled": False,
+    "trackingUrl": "https://sameday.ro/#awb=AWB11223344",
+    "pdfLink": "https://sameday.ro/files/awb/AWB11223344.pdf"
   }
 ]
 

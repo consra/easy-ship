@@ -1,12 +1,11 @@
 import type { HeadersFunction, LoaderFunctionArgs } from "@remix-run/node";
 import { Link, Outlet, useLoaderData, useRouteError } from "@remix-run/react";
-import { boundary } from "@shopify/shopify-app-remix/server";
-import { AppProvider } from "@shopify/shopify-app-remix/react";
 import { NavMenu } from "@shopify/app-bridge-react";
 import polarisStyles from "@shopify/polaris/build/esm/styles.css?url";
+import { AppProvider } from "@shopify/shopify-app-remix/react";
+import { boundary } from "@shopify/shopify-app-remix/server";
 
 import { authenticate } from "../shopify.server";
-import { AuthProvider } from "app/context/AuthContext";
 
 export const links = () => [{ rel: "stylesheet", href: polarisStyles }];
 
@@ -21,7 +20,6 @@ export default function App() {
 
   return (
     <AppProvider isEmbeddedApp apiKey={apiKey}>
-      {/* <AuthProvider> */}
         <NavMenu>
           <Link to="/app" rel="home">
             Home
@@ -29,7 +27,6 @@ export default function App() {
           <Link to="/app/sameday/settings">Sameday integration</Link>
         </NavMenu>
         <Outlet />
-      {/* </AuthProvider> */}
     </AppProvider>
   );
 }
