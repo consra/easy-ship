@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { json, redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from "@remix-run/node";
+import { json, type ActionFunctionArgs, type LoaderFunctionArgs } from "@remix-run/node";
 import { useActionData, useLoaderData, useSubmit, Form } from "@remix-run/react";
 import {
   Page,
@@ -15,18 +15,18 @@ import {
   Box
 } from "@shopify/polaris";
 import { authenticate } from "app/shopify.server";
-import { prisma } from "app/db.server";
+import { SettingsService, SamedaySettingsInput } from "app/service/settings.service";
 import { SamedayClient, SamedayAuthenticateRequest } from "app/lib/sameday/client";
 
 // Loader function to get current settings
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { admin, session } = await authenticate.admin(request);
+  const { session } = await authenticate.admin(request);
   const shop = session.shop;
   
+  const settingsService = new SettingsService(shop);
+
   // Get settings from database
-  const settings = await prisma.samedaySettings.findUnique({
-    where: { shop }
-  });
+  const settings = await settingsService.getSettings();
   
   // If no settings exist, return default values
   if (!settings) {
@@ -34,7 +34,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       settings: {
         username: "",
         password: "",
-        token: null,
         isConnected: false
       },
       shop
@@ -46,7 +45,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     settings: {
       username: settings.username,
       password: "••••••••", // Don't send actual password back to client
-      token: settings.token,
       isConnected: !!settings.token
     },
     shop
@@ -55,7 +53,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
 // Action function to save settings
 export const action = async ({ request }: ActionFunctionArgs) => {
-  const { admin, session } = await authenticate.admin(request);
+  const { session } = await authenticate.admin(request);
   const shop = session.shop;
   
   // Get form data
@@ -64,15 +62,11 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const password = formData.get("password") as string;
   const action = formData.get("action") as string;
   
+  const settingsService = new SettingsService(shop);
+
   // Handle disconnect action
   if (action === "disconnect") {
-    await prisma.samedaySettings.update({
-      where: { shop },
-      data: {
-        token: null,
-        expires: null
-      }
-    });
+    await settingsService.deleteToken();
     
     return json({
       status: "success",
@@ -88,7 +82,8 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       password,
       process.env.SAME_DAY_API_URL || "http://localhost:5000",
       'Shopify App',
-      '1.0.0'
+      '1.0.0',
+      shop
     );
     
     // Authenticate with Sameday
@@ -99,26 +94,14 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     const token = authResponse.getToken();
     const expiresAt = authResponse.getExpiresAt();
     
-    // Save settings to database
-    await prisma.samedaySettings.upsert({
-      where: { shop },
-      update: {
-        username,
-        password,
-        token,
-        expires: expiresAt,
-        updatedAt: new Date()
-      },
-      create: {
-        shop,
-        username,
-        password,
-        token,
-        expires: expiresAt,
-        createdAt: new Date(),
-        updatedAt: new Date()
-      }
-    });
+    const samedaySettingsInput: SamedaySettingsInput = {
+      shop,
+      username,
+      password,
+      token,
+      expires: expiresAt
+    }
+    await settingsService.upsertSettings(samedaySettingsInput);
     
     return json({
       status: "success",

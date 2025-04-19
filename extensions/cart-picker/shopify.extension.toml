@@ -1,0 +1,20 @@
+name = "cart-picker"
+type = "theme"
+extension_points = [
+  "theme.cart",
+  "theme.product"
+]
+
+[capabilities]
+network_access = true
+block_progress = false
+api_access = true
+
+[[extensions]]
+type = "theme_app_extension"
+name = "cart-picker"
+handle = "cart-picker"
+description = "Adds a cart picker and removes the Buy it now button"
+[[extensions.targeting]]
+target = "body"
+module = "blocks/combined-extension.liquid"

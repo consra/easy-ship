@@ -2,6 +2,7 @@
  * Class that handles HTTP request and response processing.
  */
 import { SamedayGetPickupPointsRequest, SamedayGetPickupPointsResponse } from './requests/pickup-points';
+import { PrismaPersistentDataHandler } from "./prisma-handler";
 
 interface RawResponse {
   getBody: () => string;
@@ -20,8 +21,7 @@ export class SamedayClient {
   private host: string;
   private platformName: string | null;
   private platformVersion: string | null;
-  private httpClientHandler: any;
-  private persistentDataHandler: any;
+  private persistentDataHandler: PrismaPersistentDataHandler;
 
   /**
    * SamedayClient constructor.
@@ -31,7 +31,6 @@ export class SamedayClient {
    * @param {string|null} host
    * @param {string|null} platformName
    * @param {string|null} platformVersion
-   * @param {Object|null} httpClientHandler
    * @param {Object|null} persistentDataHandler
    */
   constructor(
@@ -40,16 +39,14 @@ export class SamedayClient {
     host: string | null = null,
     platformName: string | null = null,
     platformVersion: string | null = null,
-    httpClientHandler: any = null,
-    persistentDataHandler: any = null
+    shop: string
   ) {
     this.username = username;
     this.password = password;
     this.host = host || SamedayClient.API_HOST;
     this.platformName = platformName;
     this.platformVersion = platformVersion;
-    this.httpClientHandler = httpClientHandler || this.createDefaultHttpClient();
-    this.persistentDataHandler = persistentDataHandler || this.createDefaultPersistentDataHandler();
+    this.persistentDataHandler = new PrismaPersistentDataHandler(shop);
   }
 
   /**
@@ -118,8 +115,7 @@ export class SamedayClient {
         // Handle various error responses
         if (response.status === 401) {
           // Clear token and try again if unauthorized
-          this.persistentDataHandler.clear(SamedayClient.KEY_TOKEN);
-          this.persistentDataHandler.clear(SamedayClient.KEY_TOKEN_EXPIRES);
+          this.persistentDataHandler.clear();
           
           if (try_count < 2) {
             continue;
@@ -185,11 +181,10 @@ export class SamedayClient {
    */
   private async getToken(): Promise<string> {
     // Check if we have a valid token
-    const token = this.persistentDataHandler.get(SamedayClient.KEY_TOKEN);
-    const expiresAt = this.persistentDataHandler.get(SamedayClient.KEY_TOKEN_EXPIRES);
+    const { token, expires } = await this.persistentDataHandler.get();
 
-    if (token && expiresAt) {
-      const expiresAtDate = new Date(expiresAt);
+    if (token && expires) {
+      const expiresAtDate = new Date(expires);
       if (expiresAtDate > new Date()) {
         return token;
       }
@@ -201,43 +196,9 @@ export class SamedayClient {
     const response = new SamedayAuthenticateResponse(request, rawResponse);
 
     // Save the token
-    this.persistentDataHandler.set(SamedayClient.KEY_TOKEN, response.getToken());
-    this.persistentDataHandler.set(SamedayClient.KEY_TOKEN_EXPIRES, response.getExpiresAt().toISOString());
+    this.persistentDataHandler.set(response.getToken(), response.getExpiresAt().toISOString());
 
     return response.getToken();
-  }
-
-  /**
-   * Create a default HTTP client handler.
-   *
-   * @returns {Object} - The HTTP client handler
-   */
-  private createDefaultHttpClient(): any {
-    return {
-      send: async (url: string, options: any) => {
-        const response = await fetch(url, options);
-        return {
-          getBody: async () => await response.text(),
-          getStatusCode: () => response.status,
-          getHeaders: () => Object.fromEntries(response.headers.entries())
-        };
-      }
-    };
-  }
-
-  /**
-   * Create a default persistent data handler.
-   *
-   * @returns {Object} - The persistent data handler
-   */
-  private createDefaultPersistentDataHandler(): any {
-    const data: Record<string, string> = {};
-    
-    return {
-      get: (key: string) => data[key],
-      set: (key: string, value: string) => { data[key] = value; },
-      clear: (key: string) => { delete data[key]; }
-    };
   }
   
   /**
@@ -443,4 +404,4 @@ export class SamedayGetServicesResponse {
   getMeta(): any {
     return this.meta;
   }
-} 
+}

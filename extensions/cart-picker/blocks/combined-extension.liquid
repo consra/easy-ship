@@ -1,0 +1,96 @@
+{% comment %}
+  Combined Extension Block
+  This block combines the cart picker and "Buy it now" button removal functionality.
+{% endcomment %}
+
+{% if template.name == 'cart' %}
+  <div id="app-cart-picker-{{ block.id }}" class="app-cart-picker">
+    <div class="app-picker-wrapper">
+      <h3 class="app-picker-title">{{ block.settings.cart_picker_title }}</h3>
+      
+      <div class="delivery-options">
+        <div class="delivery-option" data-option="shipping">
+          <div class="delivery-option-icon">🚚</div>
+          <div class="delivery-option-title">Shipping</div>
+          <div class="delivery-option-description">Deliver to your address</div>
+        </div>
+        <div class="delivery-option" data-option="box">
+          <div class="delivery-option-icon">📦</div>
+          <div class="delivery-option-title">Drop Box</div>
+          <div class="delivery-option-description">Pick up from a location</div>
+        </div>
+      </div>
+      
+      <div class="box-locations-container">
+        <input type="text" class="box-locations-search" placeholder="Search for a location...">
+        <ul class="box-locations-list">
+          {% assign box_locations = block.settings.box_locations | split: '
+' %}
+          {% for location in box_locations %}
+            {% assign location_parts = location | split: '|' %}
+            {% if location_parts.size > 1 %}
+              <li class="box-location-item" data-location-id="{{ location_parts[0] }}">
+                <div class="box-location-name">{{ location_parts[1] }}</div>
+                <div class="box-location-address">{{ location_parts[2] }}</div>
+              </li>
+            {% else %}
+              <li class="box-location-item" data-location-id="{{ location }}">
+                <div class="box-location-name">{{ location }}</div>
+              </li>
+            {% endif %}
+          {% endfor %}
+        </ul>
+      </div>
+      
+      <div id="picker-error-{{ block.id }}" class="app-picker-error hidden">
+        {{ block.settings.cart_picker_error_message }}
+      </div>
+      
+      <input type="hidden" id="cart-picker-select-{{ block.id }}" name="delivery_option" value="">
+    </div>
+  </div>
+{% endif %}
+
+{% schema %}
+{
+  "name": "Easy Ship Extension",
+  "target": "body",
+  "templates": ["cart", "product"],
+  "settings": [
+    {
+      "type": "header",
+      "content": "Cart Picker Settings"
+    },
+    {
+      "type": "text",
+      "id": "cart_picker_title",
+      "label": "Cart Picker Title",
+      "default": "Choose Your Delivery Method"
+    },
+    {
+      "type": "textarea",
+      "id": "box_locations",
+      "label": "Box Locations (one per line, format: id|name|address)",
+      "default": "loc1|Downtown Box|123 Main St, City\nloc2|Shopping Center Box|456 Market Ave, City\nloc3|University Box|789 Campus Dr, City"
+    },
+    {
+      "type": "text",
+      "id": "cart_picker_error_message",
+      "label": "Error message",
+      "default": "Please select a delivery method before proceeding to checkout"
+    },
+    {
+      "type": "header",
+      "content": "Buy Now Button Settings"
+    },
+    {
+      "type": "checkbox",
+      "id": "remove_buy_now_button",
+      "label": "Remove 'Buy it now' button from product pages",
+      "default": true
+    }
+  ],
+  "stylesheet": "cart-picker.css",
+  "javascript": "combined-extension.js"
+}
+{% endschema %}

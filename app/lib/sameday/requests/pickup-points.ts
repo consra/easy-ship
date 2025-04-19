@@ -133,4 +133,4 @@ export class SamedayGetPickupPointsResponse {
   getMeta(): any {
     return this.meta;
   }
-} 
+}

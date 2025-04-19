@@ -30,7 +30,8 @@ interface PickupPoint {
 }
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  await authenticate.admin(request);
+  const { session } = await authenticate.admin(request);
+  const shop = session.shop;
   
   try {
     // Create Sameday client
@@ -39,7 +40,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       process.env.SAMEDAY_PASSWORD || 'test',
       process.env.SAME_DAY_API_URL || 'http://localhost:5000',
       'Shopify App',
-      '1.0.0'
+      '1.0.0',
+      shop
     );
     
     // Create request for pickup points
