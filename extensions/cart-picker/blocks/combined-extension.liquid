@@ -24,21 +24,7 @@
       <div class="box-locations-container">
         <input type="text" class="box-locations-search" placeholder="Search for a location...">
         <ul class="box-locations-list">
-          {% assign box_locations = block.settings.box_locations | split: '
-' %}
-          {% for location in box_locations %}
-            {% assign location_parts = location | split: '|' %}
-            {% if location_parts.size > 1 %}
-              <li class="box-location-item" data-location-id="{{ location_parts[0] }}">
-                <div class="box-location-name">{{ location_parts[1] }}</div>
-                <div class="box-location-address">{{ location_parts[2] }}</div>
-              </li>
-            {% else %}
-              <li class="box-location-item" data-location-id="{{ location }}">
-                <div class="box-location-name">{{ location }}</div>
-              </li>
-            {% endif %}
-          {% endfor %}
+          <!-- Pickup points will be loaded dynamically from the API -->
         </ul>
       </div>
       
@@ -66,12 +52,6 @@
       "id": "cart_picker_title",
       "label": "Cart Picker Title",
       "default": "Choose Your Delivery Method"
-    },
-    {
-      "type": "textarea",
-      "id": "box_locations",
-      "label": "Box Locations (one per line, format: id|name|address)",
-      "default": "loc1|Downtown Box|123 Main St, City\nloc2|Shopping Center Box|456 Market Ave, City\nloc3|University Box|789 Campus Dr, City"
     },
     {
       "type": "text",

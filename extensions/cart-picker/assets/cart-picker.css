@@ -118,6 +118,35 @@
   color: #666;
 }
 
+/* Loading, error, and empty states */
+.box-location-item.loading,
+.box-location-item.error,
+.box-location-item.empty {
+  cursor: default;
+  text-align: center;
+  padding: 20px 15px;
+  color: #666;
+  font-style: italic;
+}
+
+.box-location-item.error {
+  color: #d80000;
+  background-color: #fff0f0;
+  border-left: 3px solid #d80000;
+}
+
+.box-location-item.empty {
+  color: #666;
+  background-color: #f5f5f5;
+  border-left: 3px solid #999;
+}
+
+.box-location-item.warning {
+  color: #e67e22;
+  background-color: #fff8e1;
+  border-bottom: 1px solid #ffe0b2;
+}
+
 .app-picker-error {
   color: #d80000;
   margin-top: 12px;

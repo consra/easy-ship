@@ -34,6 +34,9 @@ function initCartPicker() {
   // Position the picker between cart items and checkout button
   positionPickerInCart(pickerContainer);
   
+  // Fetch pickup points from API
+  fetchPickupPoints(boxLocationsList, boxLocationsContainer, errorMessage);
+  
   // Load existing selection from cart attributes
   loadExistingSelection(hiddenInput, deliveryOptions, boxLocationsContainer);
   
@@ -66,30 +69,11 @@ function initCartPicker() {
     });
   });
   
-  // Handle box location selection
-  const boxLocationItems = document.querySelectorAll('.box-location-item');
-  boxLocationItems.forEach(item => {
-    item.addEventListener('click', function() {
-      // Remove selected class from all items
-      boxLocationItems.forEach(loc => loc.classList.remove('selected'));
-      
-      // Add selected class to clicked item
-      this.classList.add('selected');
-      
-      const locationId = this.getAttribute('data-location-id');
-      const locationName = this.querySelector('.box-location-name').textContent;
-      
-      // Save the selection with box prefix
-      const selectedValue = `box:${locationId}`;
-      saveSelection(selectedValue);
-      errorMessage.classList.add('hidden');
-    });
-  });
-  
   // Handle box locations search
   if (boxLocationsSearch) {
     boxLocationsSearch.addEventListener('input', function() {
       const searchTerm = this.value.toLowerCase();
+      const boxLocationItems = document.querySelectorAll('.box-location-item');
       
       boxLocationItems.forEach(item => {
         const locationName = item.querySelector('.box-location-name').textContent.toLowerCase();
@@ -106,6 +90,85 @@ function initCartPicker() {
   
   // Intercept checkout button clicks
   setupCheckoutInterception(hiddenInput, errorMessage, pickerContainer);
+}
+
+// Fetch pickup points from API
+function fetchPickupPoints(boxLocationsList, boxLocationsContainer, errorMessage) {
+  // TODO: Replace with the actual Shopify App URL
+  const shopifyAppUrl = 'https://estimation-explicitly-tile-educated.trycloudflare.com';
+
+  // Show loading state
+  boxLocationsList.innerHTML = '<li class="box-location-item loading">Loading pickup points...</li>';
+  
+  // Get the current shop domain
+  const shopDomain = window.Shopify?.shop || window.location.hostname;
+  
+  // Fetch pickup points from public API endpoint with shop parameter
+  fetch(`${shopifyAppUrl}/public/pickup-points?shop=${shopDomain}`)
+    .then(response => response.json())
+    .then(data => {
+      // Clear loading state
+      boxLocationsList.innerHTML = '';
+      
+      if (data.error) {
+        // Show error message
+        console.warn('Error fetching pickup points:', data.error);
+        boxLocationsList.innerHTML = `<li class="box-location-item error">${data.error}</li>`;
+        return;
+      }
+      
+      if (data.pickupPoints.length === 0) {
+        // Show no pickup points message
+        boxLocationsList.innerHTML = '<li class="box-location-item empty">No pickup points available. Please contact the store administrator.</li>';
+        return;
+      }
+      
+      // Add pickup points to list
+      data.pickupPoints.forEach(point => {
+        addLocationItem(boxLocationsList, point.id, point.name, point.address, errorMessage);
+      });
+    })
+    .catch(error => {
+      console.error('Error fetching pickup points:', error);
+      // Show error message
+      boxLocationsList.innerHTML = '<li class="box-location-item error">Unable to load pickup points. Please try again later or contact the store administrator.</li>';
+    });
+}
+
+// Helper function to add a location item to the list
+function addLocationItem(boxLocationsList, id, name, address, errorMessage) {
+  const locationItem = document.createElement('li');
+  locationItem.className = 'box-location-item';
+  locationItem.setAttribute('data-location-id', id);
+  
+  const locationName = document.createElement('div');
+  locationName.className = 'box-location-name';
+  locationName.textContent = name;
+  
+  const locationAddress = document.createElement('div');
+  locationAddress.className = 'box-location-address';
+  locationAddress.textContent = address;
+  
+  locationItem.appendChild(locationName);
+  locationItem.appendChild(locationAddress);
+  
+  // Add click event listener
+  locationItem.addEventListener('click', function() {
+    // Remove selected class from all items
+    document.querySelectorAll('.box-location-item').forEach(loc => loc.classList.remove('selected'));
+    
+    // Add selected class to clicked item
+    this.classList.add('selected');
+    
+    const locationId = this.getAttribute('data-location-id');
+    
+    // Save the selection with box prefix
+    const selectedValue = `box:${locationId}`;
+    saveSelection(selectedValue);
+    errorMessage.classList.add('hidden');
+  });
+  
+  boxLocationsList.appendChild(locationItem);
 }
 
 // Position the picker between cart items and checkout button
