@@ -1,5 +1,5 @@
 {
-  "include": ["env.d.ts", "**/*.ts", "**/*.tsx", "app/lib/**/*"],
+  "include": ["env.d.ts", "**/*.ts", "**/*.tsx", "app/lib/sameday/SamedayClient.js"],
   "compilerOptions": {
     "lib": ["DOM", "DOM.Iterable", "ES2022"],
     "strict": true,

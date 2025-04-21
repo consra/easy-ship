@@ -42,3 +42,35 @@ model SamedaySettings {
   createdAt DateTime  @default(now()) @db.Timestamp(6)
   updatedAt DateTime  @updatedAt @db.Timestamp(6)
 }
+
+model OrderAwb {
+  id         Int      @id @default(autoincrement())
+  shop       String
+  orderId    String
+  awbNumber  String
+  awbPdf     String
+  status     String
+  createdAt  DateTime @default(now()) @db.Timestamp(6)
+  updatedAt  DateTime @updatedAt @db.Timestamp(6)
+
+  @@unique([shop, orderId])
+  @@index([shop])
+  @@index([awbNumber])
+}
+
+model SamedayService {
+  id          String   @id @default(uuid())
+  shop        String
+  samedayId   String
+  name        String
+  description String
+  price       Float
+  priceFree   Float    @default(0)
+  productId   String?
+  enabled     Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([samedayId, shop])
+  @@index([shop, enabled])
+}

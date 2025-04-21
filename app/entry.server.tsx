@@ -7,8 +7,14 @@ import {
 } from "@remix-run/node";
 import { isbot } from "isbot";
 import { addDocumentResponseHeaders } from "./shopify.server";
+import { startQueue } from "./services/queue.server";
 
 export const streamTimeout = 5000;
+
+// Initialize queue using IIFE
+(function initQueue() {
+  startQueue().catch(console.error);
+})();
 
 export default async function handleRequest(
   request: Request,

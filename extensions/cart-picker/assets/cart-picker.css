@@ -160,3 +160,71 @@
 .hidden {
   display: none;
 }
+
+.services-container {
+  display: none;
+  margin-top: 15px;
+  border: 1px solid #e8e8e8;
+  border-radius: 5px;
+  padding: 15px;
+  background-color: #f9f9f9;
+}
+
+.services-container.active {
+  display: block;
+}
+
+.services-container h3 {
+  margin-top: 0;
+  margin-bottom: 15px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.service-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.service-item {
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  background-color: white;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.service-item:hover {
+  border-color: #999;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.service-item.selected {
+  border-color: #008060;
+  background-color: #f1f8f5;
+  box-shadow: 0 0 0 1px #008060;
+}
+
+.service-details {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.service-name {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.service-description {
+  font-size: 13px;
+  color: #666;
+}
+
+.service-price {
+  font-weight: 600;
+  color: #008060;
+  margin-top: 5px;
+}

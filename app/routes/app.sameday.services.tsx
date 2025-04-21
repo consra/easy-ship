@@ -1,4 +1,6 @@
 import { useState, useCallback } from "react";
+import { json, type ActionFunctionArgs } from "@remix-run/node";
+import { useLoaderData, useSubmit } from "@remix-run/react";
 import {
   Page,
   Button,
@@ -11,8 +13,12 @@ import {
   Modal,
   FormLayout,
   TextField,
-  Select
+  Select,
+  InlineStack,
+  Toast
 } from "@shopify/polaris";
+import { authenticate } from "../shopify.server";
+import { prisma } from "../db.server";
 
 interface Service {
   samedayId: string;
@@ -23,6 +29,7 @@ interface Service {
   envMode: string;
   country: string;
   enabled: boolean;
+  productId?: string;
 }
 
 // Function to convert country code to flag emoji
@@ -34,9 +41,12 @@ const getCountryFlag = (countryCode: string) => {
   return String.fromCodePoint(...codePoints);
 };
 
-export default function SamedayServices() {
-  // Mock data - replace with actual API call
-  const [services, setServices] = useState<Service[]>([
+export const loader = async ({ request }: ActionFunctionArgs) => {
+  const { admin, session } = await authenticate.admin(request);
+  
+  // Fetch services from Sameday API
+  // This is a mock - replace with actual API call
+  const services = [
     {
       samedayId: '2H',
       name: '2H',
@@ -48,180 +58,303 @@ export default function SamedayServices() {
       enabled: false
     },
     {
-      samedayId: '3H',
-      name: '3H',
-      description: '3 Hour Delivery',
-      price: 10,
-      priceFree: 0,
-      envMode: 'test',
-      country: 'RO',
-      enabled: false
-    },
-    {
-      samedayId: '6H',
-      name: '6H',
-      description: '6 Hour Delivery',
-      price: 10,
-      priceFree: 0,
-      envMode: 'test',
-      country: 'RO',
-      enabled: false
-    },
-    {
       samedayId: '24H',
       name: '24H',
-      description: 'Door to Door Delivery',
-      price: 10,
-      priceFree: 0,
+      description: 'Next Day Delivery',
+      price: 5,
+      priceFree: 50,
       envMode: 'test',
       country: 'RO',
-      enabled: false
-    },
-    {
-      samedayId: 'Locker',
-      name: 'Locker Sameday',
-      description: 'EasyBox Delivery',
-      price: 10,
-      priceFree: 0,
-      envMode: 'test',
-      country: 'RO',
-      enabled: false
-    },
-    {
-      samedayId: 'Locker Retur',
-      name: 'Locker Retur',
-      description: 'EasyBox Retur',
-      price: 10,
-      priceFree: 0,
-      envMode: 'test',
-      country: 'RO',
-      enabled: false
+      enabled: true
     }
+  ];
+  
+  // Check which services have products already created
+  for (const service of services) {
+    // Query for products with the service ID in metafields
+    const response = await admin.graphql(`
+      query {
+        products(first: 1, query: "tag:sameday-service-${service.samedayId}") {
+          edges {
+            node {
+              id
+            }
+          }
+        }
+      }
+    `);
+    
+    const responseJson = await response.json();
+    const products = responseJson.data.products.edges;
+    
+    if (products.length > 0) {
+      service.productId = products[0].node.id;
+      service.enabled = true;
+    }
+  }
+  
+  return json({ services });
+};
+
+export const action = async ({ request }: ActionFunctionArgs) => {
+  const { admin, session } = await authenticate.admin(request);
+  const formData = await request.formData();
+  const action = formData.get("action") as string;
+  const serviceId = formData.get("serviceId") as string;
+  const serviceName = formData.get("serviceName") as string;
+  const serviceDescription = formData.get("serviceDescription") as string;
+  const servicePrice = parseFloat(formData.get("servicePrice") as string);
+  
+  if (action === "activate") {
+    // Create a new product for this service
+    const response = await admin.graphql(`
+      mutation {
+        productCreate(input: {
+          title: "Sameday ${serviceName}",
+          descriptionHtml: "${serviceDescription}",
+          productType: "SHIPPING_SERVICE",
+          tags: ["sameday-service", "sameday-service-${serviceId}"],
+          published: false,
+          metafields: [
+            {
+              namespace: "sameday",
+              key: "service_id",
+              value: "${serviceId}",
+              type: "single_line_text_field"
+            },
+            {
+              namespace: "sameday",
+              key: "price",
+              value: "${servicePrice}",
+              type: "number_decimal"
+            }
+          ]
+        }) {
+          product {
+            id
+          }
+          userErrors {
+            field
+            message
+          }
+        }
+      }
+    `);
+    
+    const responseJson = await response.json();
+    const productId = responseJson.data.productCreate.product?.id;
+    
+    // Store the service and product information in the database
+    if (productId) {
+      await prisma.samedayService.upsert({
+        where: { 
+          samedayId_shop: {
+            samedayId: serviceId,
+            shop: session.shop
+          }
+        },
+        update: {
+          name: serviceName,
+          description: serviceDescription,
+          price: servicePrice,
+          productId: productId,
+          enabled: true
+        },
+        create: {
+          samedayId: serviceId,
+          shop: session.shop,
+          name: serviceName,
+          description: serviceDescription,
+          price: servicePrice,
+          productId: productId,
+          enabled: true
+        }
+      });
+    }
+    
+    return json({ 
+      success: true, 
+      message: `Service ${serviceName} activated successfully`,
+      productId: productId
+    });
+  } 
+  else if (action === "deactivate") {
+    const productId = formData.get("productId") as string;
+    
+    // Delete the product
+    if (productId) {
+      await admin.graphql(`
+        mutation {
+          productDelete(input: {
+            id: "${productId}"
+          }) {
+            deletedProductId
+            userErrors {
+              field
+              message
+            }
+          }
+        }
+      `);
+      
+      // Update the database record
+      await prisma.samedayService.updateMany({
+        where: { 
+          samedayId: serviceId,
+          shop: session.shop
+        },
+        data: {
+          enabled: false,
+          productId: null
+        }
+      });
+    }
+    
+    return json({ 
+      success: true, 
+      message: `Service ${serviceName} deactivated successfully`
+    });
+  }
+  
+  return json({ success: false, message: "Invalid action" });
+};
+
+export default function SamedayServices() {
+  const { services } = useLoaderData<typeof loader>();
+  const submit = useSubmit();
+  const [editingService, setEditingService] = useState<Service | null>(null);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [toastMessage, setToastMessage] = useState("");
+  const [showToast, setShowToast] = useState(false);
+
+  const handleEdit = (service: Service) => {
+    setEditingService({ ...service });
+    setShowEditModal(true);
+  };
+
+  const handleEditChange = (field: keyof Service, value: any) => {
+    if (editingService) {
+      setEditingService({ ...editingService, [field]: value });
+    }
+  };
+
+  const handleSave = () => {
+    // Save changes to the service
+    setShowEditModal(false);
+    setToastMessage("Service updated successfully");
+    setShowToast(true);
+  };
+
+  const handleActivateService = (service: Service) => {
+    const formData = new FormData();
+    formData.append("action", "activate");
+    formData.append("serviceId", service.samedayId);
+    formData.append("serviceName", service.name);
+    formData.append("serviceDescription", service.description);
+    formData.append("servicePrice", service.price.toString());
+    
+    submit(formData, { method: "post" });
+    setToastMessage(`Activating ${service.name} service...`);
+    setShowToast(true);
+  };
+
+  const handleDeactivateService = (service: Service) => {
+    const formData = new FormData();
+    formData.append("action", "deactivate");
+    formData.append("serviceId", service.samedayId);
+    formData.append("serviceName", service.name);
+    if (service.productId) {
+      formData.append("productId", service.productId);
+    }
+    
+    submit(formData, { method: "post" });
+    setToastMessage(`Deactivating ${service.name} service...`);
+    setShowToast(true);
+  };
+
+  // Prepare data for the table
+  const rows = services.map((service: Service) => [
+    <Text variant="bodyMd" fontWeight="bold" as="span">{service.name}</Text>,
+    service.samedayId,
+    service.description,
+    `${service.price} RON`,
+    service.priceFree > 0 ? `Free over ${service.priceFree} RON` : 'No free shipping',
+    <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+      <Badge status={service.enabled ? "success" : "attention"}>
+        {service.enabled ? "Active" : "Inactive"}
+      </Badge>
+      <span style={{ fontSize: '1.2em' }}>{getCountryFlag(service.country)}</span>
+    </div>,
+    <InlineStack gap="200">
+      <Button onClick={() => handleEdit(service)} size="slim">
+        Edit
+      </Button>
+      {service.enabled ? (
+        <Button 
+          onClick={() => handleDeactivateService(service)} 
+          tone="critical"
+          size="slim"
+        >
+          Deactivate
+        </Button>
+      ) : (
+        <Button 
+          onClick={() => handleActivateService(service)} 
+          tone="success"
+          size="slim"
+        >
+          Activate
+        </Button>
+      )}
+    </InlineStack>
   ]);
 
-  const [editingService, setEditingService] = useState<Service | null>(null);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-
-  const refreshServices = useCallback(() => {
-    // Implement API call to refresh services
-    console.log('Refreshing services...');
-  }, []);
-
-  const handleEditClick = useCallback((service: Service) => {
-    setEditingService({ ...service });
-    setIsEditModalOpen(true);
-  }, []);
-
-  const handleEditSubmit = useCallback(() => {
-    if (!editingService) return;
-
-    setServices(services.map(service =>
-      service.samedayId === editingService.samedayId ? editingService : service
-    ));
-    setIsEditModalOpen(false);
-    setEditingService(null);
-  }, [editingService, services]);
-
-  const handleEditCancel = useCallback(() => {
-    setIsEditModalOpen(false);
-    setEditingService(null);
-  }, []);
-
-  const handleEditChange = useCallback((field: keyof Service, value: string | number | boolean) => {
-    if (!editingService) return;
-    setEditingService({
-      ...editingService,
-      [field]: value
-    });
-  }, [editingService]);
-
-  const getStatusBadge = (enabled: boolean) => {
-    return enabled ? (
-      <Badge tone="success" size="large">Active</Badge>
-    ) : (
-      <Badge tone="critical" size="large">Inactive</Badge>
-    );
-  };
-
-  const getEnvironmentBadge = (envMode: string) => {
-    const isProduction = envMode.toLowerCase() === 'production';
-    return (
-      <Badge tone={isProduction ? "success" : "warning"} size="large">
-        {envMode}
-      </Badge>
-    );
-  };
-
   return (
-    <Page
-      title="Sameday Services"
-      primaryAction={
-        <Button onClick={refreshServices}>Refresh Services</Button>
-      }
-      subtitle="Manage your delivery service options"
-    >
+    <Page title="Sameday Services">
+      {showToast && (
+        <Toast content={toastMessage} onDismiss={() => setShowToast(false)} />
+      )}
+      
       <Layout>
-        <Layout.Section>
-          <Banner>
-            <p>Configure and manage your delivery services. Toggle services on or off as needed.</p>
-          </Banner>
-        </Layout.Section>
-
         <Layout.Section>
           <Card>
             <DataTable
               columnContentTypes={[
                 'text',
                 'text',
-                'numeric',
-                'numeric',
+                'text',
                 'text',
                 'text',
                 'text',
                 'text'
               ]}
               headings={[
-                'Sameday ID',
-                'Name',
+                'Service',
+                'ID',
+                'Description',
                 'Price',
-                'Price Free',
-                'Environment',
-                'Country',
+                'Free Shipping',
                 'Status',
                 'Actions'
               ]}
-              rows={
-                services.map((service) => [
-                  <Text as="span" variant="bodyMd" fontWeight="bold">{service.samedayId}</Text>,
-                  service.name,
-                  <Text as="span" variant="bodyMd" fontWeight="bold">{service.price.toFixed(2)}</Text>,
-                  <Text as="span" variant="bodyMd" fontWeight="bold">{service.priceFree.toFixed(2)}</Text>,
-                  getEnvironmentBadge(service.envMode),
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontSize: '1.2em' }}>{getCountryFlag(service.country)}</span>
-                    <Text as="span" variant="bodyMd">{service.country}</Text>
-                  </div>,
-                  getStatusBadge(service.enabled),
-                  <Button onClick={() => handleEditClick(service)}>Edit</Button>
-                ])
-              }
+              rows={rows}
             />
           </Card>
         </Layout.Section>
       </Layout>
 
       <Modal
-        open={isEditModalOpen}
-        onClose={handleEditCancel}
+        open={showEditModal}
+        onClose={() => setShowEditModal(false)}
         title="Edit Service"
         primaryAction={{
           content: 'Save',
-          onAction: handleEditSubmit,
+          onAction: handleSave,
         }}
         secondaryActions={[
           {
             content: 'Cancel',
-            onAction: handleEditCancel,
+            onAction: () => setShowEditModal(false),
           },
         ]}
       >

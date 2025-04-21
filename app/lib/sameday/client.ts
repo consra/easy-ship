@@ -2,7 +2,8 @@
  * Class that handles HTTP request and response processing.
  */
 import { SamedayGetPickupPointsRequest, SamedayGetPickupPointsResponse } from './requests/pickup-points';
-import { PrismaPersistentDataHandler } from "./prisma-handler";
+import { SamedayPostAwbRequest, SamedayPostAwbResponse } from './requests/post-awb';
+import { PrismaPersistentDataHandler } from './prisma-handler';
 
 interface RawResponse {
   getBody: () => string;
@@ -221,6 +222,17 @@ export class SamedayClient {
   async authenticate(request: SamedayAuthenticateRequest): Promise<SamedayAuthenticateResponse> {
     const rawResponse = await this.sendRequest(request.buildRequest());
     return new SamedayAuthenticateResponse(request, rawResponse);
+  }
+
+  /**
+   * Post a new AWB
+   * 
+   * @param {SamedayPostAwbRequest} request - The request object
+   * @returns {Promise<SamedayPostAwbResponse>} - The response
+   */
+  async postAwb(request: SamedayPostAwbRequest): Promise<SamedayPostAwbResponse> {
+    const rawResponse = await this.sendRequest(request.buildRequest());
+    return new SamedayPostAwbResponse(request, rawResponse);
   }
 }
 

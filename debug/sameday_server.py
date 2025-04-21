@@ -3,6 +3,7 @@ import random
 import string
 import datetime
 import time
+import json
 
 app = Flask(__name__)
 
@@ -60,62 +61,29 @@ services = [
     }
 ]
 
-# Updated pickup points with the requested fields
 pickup_points = [
     {
         "id": 1,
-        "samedayId": 101,
+        "sameday_id": 101,
         "name": "Main Warehouse",
-        "city": "Bucharest",
         "county": "Bucharest",
-        "country": "Romania",
+        "city": "Bucharest",
         "address": "123 Main St, Bucharest",
         "contactPerson": "John Doe",
         "phone": "123-456-7890",
         "email": "john@example.com",
-        "status": "active",
         "default": True
     },
     {
         "id": 2,
-        "samedayId": 102,
+        "sameday_id": 102,
         "name": "Secondary Location",
-        "city": "Cluj-Napoca",
         "county": "Cluj",
-        "country": "Romania",
+        "city": "Cluj-Napoca",
         "address": "456 Second Ave, Cluj-Napoca",
         "contactPerson": "Jane Smith",
         "phone": "098-765-4321",
         "email": "jane@example.com",
-        "status": "active",
-        "default": False
-    },
-    {
-        "id": 3,
-        "samedayId": 103,
-        "name": "Timisoara Branch",
-        "city": "Timisoara",
-        "county": "Timis",
-        "country": "Romania",
-        "address": "789 Third Blvd, Timisoara",
-        "contactPerson": "Alex Brown",
-        "phone": "111-222-3333",
-        "email": "alex@example.com",
-        "status": "inactive",
-        "default": False
-    },
-    {
-        "id": 4,
-        "samedayId": 5,
-        "name": "Timisoara Branch",
-        "city": "Timisoara",
-        "county": "Timis",
-        "country": "Romania",
-        "address": "789 Third Blvd, Timisoara",
-        "contactPerson": "Alex Brown",
-        "phone": "111-222-3333",
-        "email": "alex@example.com",
-        "status": "inactive",
         "default": False
     },
     # Adding 58 more active locations
@@ -1048,17 +1016,11 @@ def get_pickup_points():
     if not check_auth():
         return jsonify({"error": "Unauthorized"}), 401
     
-    page = int(request.args.get('page', 1))
-    count_per_page = int(request.args.get('countPerPage', 20))
-    
-    start = (page - 1) * count_per_page
-    end = start + count_per_page
-    
     return jsonify({
-        "data": pickup_points[start:end],
+        "data": pickup_points,
         "meta": {
-            "current_page": page,
-            "per_page": count_per_page,
+            "current_page": 1,
+            "per_page": 20,
             "total": len(pickup_points)
         }
     }), 200
@@ -1105,6 +1067,55 @@ def get_lockers():
             "total": len(filtered_lockers)
         }
     }), 200
+
+@app.route('/api/client/awb', methods=['POST'])
+def create_awb():
+    if not check_auth():
+        return jsonify({"error": "Unauthorized"}), 401
+        
+    try:
+        data = request.get_json()
+        
+        # Generate a mock AWB number in the format "1SDYxxxxx"
+        awb_number = f"1SDY{random.randint(100000, 999999)}"
+        
+        # Create parcel AWB numbers
+        parcels = []
+        for i, parcel in enumerate(data.get('parcels', []), 1):
+            parcels.append({
+                "position": i,
+                "awbNumber": f"{awb_number}{str(i).zfill(3)}"  # e.g., 1SDY123456001
+            })
+        
+        # Create a mock response
+        response = {
+            "awbNumber": awb_number,
+            "awbCost": 9.55,
+            "parcels": parcels,
+            "pdfLink": f"https://api.sameday.ro/api/awb/download/{awb_number}",
+            "pickupLogisticLocation": "B_MOGOSOAIA_A01",
+            "deliveryLogisticLocation": "B_MOGOSOAIA_A01",
+            "deliveryLogisticCircle": "Cerc 1",
+            "returnAwbs": [
+                {
+                    "awbNumber": f"1SDYCS{awb_number[4:]}",  # Return AWB number
+                    "awbCost": 12.65,
+                    "serviceTaxId": 11
+                }
+            ],
+            "sortingHub": "B_HUB_H01",
+            "sortingHubId": 4,
+            "deliveryLogisticLocationId": 1,
+            "pickupLogisticLocationId": 1
+        }
+        
+        return jsonify(response), 200
+        
+    except Exception as e:
+        return jsonify({
+            "error": "Bad Request",
+            "message": str(e)
+        }), 400
 
 # Add CORS headers
 @app.after_request

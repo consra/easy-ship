@@ -65,11 +65,11 @@ export default function SamedayAwbs() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'Delivered':
-        return <Badge status="success">Delivered</Badge>;
+        return <Badge tone="success">Delivered</Badge>;
       case 'In Transit':
-        return <Badge status="info">In Transit</Badge>;
+        return <Badge tone="info">In Transit</Badge>;
       case 'Pending':
-        return <Badge status="warning">Pending</Badge>;
+        return <Badge tone="warning">Pending</Badge>;
       default:
         return <Badge>{status}</Badge>;
     }

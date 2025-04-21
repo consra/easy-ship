@@ -1,7 +1,7 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
 client_id = "18861815013c105ea81bd252767d9a6e"
-application_url = "https://ethiopia-enrollment-israel-periodically.trycloudflare.com"
+application_url = "https://always-positioning-ul-blank.trycloudflare.com"
 embedded = true
 name = "easy-ship"
 handle = "easy-ship-3"
@@ -14,6 +14,11 @@ include_config_on_deploy = true
 api_version = "2025-04"
 
   [[webhooks.subscriptions]]
+  topics = [ "orders/create" ]
+  uri = "https://always-positioning-ul-blank.trycloudflare.com/webhooks/orders"
+  compliance_topics = [ "customers/data_request", "customers/redact", "shop/redact" ]
+
+  [[webhooks.subscriptions]]
   topics = [ "app/scopes_update" ]
   uri = "/webhooks/app/scopes_update"
 
@@ -23,14 +28,19 @@ api_version = "2025-04"
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "write_products"
+scopes = "write_products, read_orders, read_customers, read_themes, write_delivery_customizations, write_products"
 
 [auth]
 redirect_urls = [
-  "https://ethiopia-enrollment-israel-periodically.trycloudflare.com/auth/callback",
-  "https://ethiopia-enrollment-israel-periodically.trycloudflare.com/auth/shopify/callback",
-  "https://ethiopia-enrollment-israel-periodically.trycloudflare.com/api/auth/callback"
+  "https://always-positioning-ul-blank.trycloudflare.com/auth/callback",
+  "https://always-positioning-ul-blank.trycloudflare.com/auth/shopify/callback",
+  "https://always-positioning-ul-blank.trycloudflare.com/api/auth/callback"
 ]
+
+[app_proxy]
+url = "https://always-positioning-ul-blank.trycloudflare.com"
+subpath = "easy-ship"
+prefix = "apps"
 
 [pos]
 embedded = false
