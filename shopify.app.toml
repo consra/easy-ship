@@ -4,11 +4,13 @@ client_id = "18861815013c105ea81bd252767d9a6e"
 application_url = "https://always-positioning-ul-blank.trycloudflare.com"
 embedded = true
 name = "easy-ship"
-handle = "easy-ship-3"
+handle = "easy-ship-8"
+application_url = "https://explosion-agrees-environment-blowing.trycloudflare.com"
+embedded = true
 
 [build]
-automatically_update_urls_on_dev = true
 include_config_on_deploy = true
+automatically_update_urls_on_dev = true
 
 [webhooks]
 api_version = "2025-04"

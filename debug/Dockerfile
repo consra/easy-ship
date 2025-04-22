@@ -6,7 +6,7 @@ WORKDIR /app
 RUN pip install flask psycopg2-binary
 
 # Expose the port the app runs on
-EXPOSE 5000
+EXPOSE 5001
 
 # Command to run the app
 CMD ["python", "sameday_server.py"]

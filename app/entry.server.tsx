@@ -9,7 +9,7 @@ import { isbot } from "isbot";
 import { addDocumentResponseHeaders } from "./shopify.server";
 import { startQueue } from "./services/queue.server";
 
-export const streamTimeout = 5000;
+export const streamTimeout = 5001;
 
 // Initialize queue using IIFE
 (function initQueue() {

@@ -107,7 +107,6 @@ export default function SamedayPage() {
               fontWeight: 'bold',
               padding: '0 20px',
               marginBottom: '30px',
-              cursor: 'pointer',
             }}
             onClick={() => navigate('/app/sameday/settings')}
           >

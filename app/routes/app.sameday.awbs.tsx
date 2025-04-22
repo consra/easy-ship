@@ -1,16 +1,23 @@
-import { useState, useCallback } from "react";
+import { LoaderFunctionArgs } from "@remix-run/node";
+import { useLoaderData } from "@remix-run/react";
+import { authenticate } from "app/shopify.server";
+
 import {
-  Page,
-  LegacyCard,
-  ResourceList,
-  ResourceItem,
-  Button,
-  Text,
   Badge,
+  Box,
+  Button,
   ButtonGroup,
+  Card,
+  EmptySearchResult,
   Filters,
-  EmptyState
+  Page,
+  ResourceItem,
+  ResourceList,
+  Text
 } from "@shopify/polaris";
+import { SamedayClient } from "app/lib/sameday/client";
+import { SamedayGetAwbsRequest } from "app/lib/sameday/requests/awbs";
+import { useCallback, useState } from "react";
 
 interface Awb {
   id: number;
@@ -19,37 +26,54 @@ interface Awb {
   status: string;
   service: string;
   recipient: string;
+  delivered: boolean;
+  canceled: boolean;
+  trackingUrl?: string;
+  pdfLink?: string;
 }
 
-export default function SamedayAwbs() {
-  // Mock data - replace with actual API call
-  const [awbs, setAwbs] = useState<Awb[]>([
-    {
-      id: 1,
-      awbNumber: 'AWB12345678',
-      date: '2023-05-15',
-      status: 'Delivered',
-      service: 'Standard Delivery',
-      recipient: 'John Doe',
-    },
-    {
-      id: 2,
-      awbNumber: 'AWB87654321',
-      date: '2023-05-16',
-      status: 'In Transit',
-      service: 'Express Delivery',
-      recipient: 'Jane Smith',
-    },
-    {
-      id: 3,
-      awbNumber: 'AWB11223344',
-      date: '2023-05-17',
-      status: 'Pending',
-      service: 'Same Day Delivery',
-      recipient: 'Bob Johnson',
-    },
-  ]);
+export const loader = async ({ request }: LoaderFunctionArgs) => {
+  const { session } = await authenticate.admin(request);
+  const shop = session.shop;
 
+  try {
+    const client = new SamedayClient(
+      process.env.SAMEDAY_USERNAME || "test",
+      process.env.SAMEDAY_PASSWORD || "test",
+      process.env.SAME_DAY_API_URL || "http://localhost:5001",
+      "Shopify App",
+      "1.0.0",
+      shop,
+    );
+
+    const awbsRequest = new SamedayGetAwbsRequest();
+    const response = await client.getAWBs(awbsRequest);
+
+    const awbs = response.getAwbs().map((awb: any): Awb => ({
+      id: awb.id,
+      awbNumber: awb.awbNumber,
+      date: awb.date,
+      status: awb.status,
+      service: awb.service,
+      recipient: awb.recipient,
+      delivered: awb.delivered ?? false,
+      canceled: awb.canceled ?? false,
+      trackingUrl: `https://sameday.ro/#awb=${awb.awbNumber}`,
+      pdfLink: awb.pdfLink,
+    }));
+
+    return Response.json({ awbs, error: null });
+  } catch (err: any) {
+    console.error("Error fetching AWBs:", err);
+    const errorMessage =
+      err instanceof Error ? err.message : "An error occurred while fetching AWBs";
+
+    return Response.json({ awbs: [], error: errorMessage });
+  }
+};
+
+export default function SamedayAwbs() {
+  const { awbs } = useLoaderData<typeof loader>();
   const [queryValue, setQueryValue] = useState('');
 
   const handleQueryValueChange = useCallback(
@@ -75,14 +99,29 @@ export default function SamedayAwbs() {
     }
   };
 
-  const printAwb = useCallback((awbNumber: string) => {
+  const printAWB = useCallback((pdfLink: string, awbNumber: string) => {
+    // idk if this works
     console.log(`Printing AWB: ${awbNumber}`);
-    // Implement print functionality
+    const printWindow = window.open(pdfLink);
+    if (printWindow) {
+      printWindow.onload = () => {
+        printWindow.focus();
+        printWindow.print();
+      };
+    } else {
+      console.error("Could not open print window");
+    }
   }, []);
 
-  const downloadAwb = useCallback((awbNumber: string) => {
-    console.log(`Downloading AWB: ${awbNumber}`);
-    // Implement download functionality
+  const downloadAWB = useCallback((pdfLink: string, awbNumber: string) => {
+    // idk if this works
+    console.log(`Downloading AWB: ${awbNumber}...`);
+    const link = document.createElement("a");
+    link.href = pdfLink;
+    link.download = `${awbNumber}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
   }, []);
 
   const filters = [
@@ -104,15 +143,15 @@ export default function SamedayAwbs() {
 
   const appliedFilters = !isEmpty(queryValue)
     ? [
-        {
-          key: 'awbNumber',
-          label: disambiguateLabel('awbNumber', queryValue),
-          onRemove: handleQueryValueRemove,
-        },
-      ]
+      {
+        key: 'awbNumber',
+        label: disambiguateLabel('awbNumber', queryValue),
+        onRemove: handleQueryValueRemove,
+      },
+    ]
     : [];
 
-  const filteredItems = awbs.filter((awb) => {
+  const filteredItems = awbs.filter((awb: Awb) => {
     return (
       !queryValue ||
       awb.awbNumber.toLowerCase().includes(queryValue.toLowerCase())
@@ -121,18 +160,18 @@ export default function SamedayAwbs() {
 
   return (
     <Page title="Sameday AWBs">
-      <LegacyCard>
+      <Card>
         <ResourceList
           resourceName={{ singular: 'AWB', plural: 'AWBs' }}
           items={filteredItems}
           renderItem={(awb) => {
-            const { id, awbNumber, date, status, service, recipient } = awb;
+            const { id, awbNumber, date, status, service, recipient, pdfLink } = awb;
             const statusBadge = getStatusBadge(status);
             return (
               <ResourceItem
                 id={id.toString()}
                 accessibilityLabel={`View details for ${awbNumber}`}
-                onClick={() => {}}
+                onClick={() => { }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
@@ -145,10 +184,10 @@ export default function SamedayAwbs() {
                     <div style={{ marginTop: '0.5rem' }}>{statusBadge}</div>
                   </div>
                   <ButtonGroup>
-                    <Button onClick={() => printAwb(awbNumber)}>
+                    <Button onClick={() => printAWB(pdfLink, awbNumber)}>
                       🖨️ Print
                     </Button>
-                    <Button onClick={() => downloadAwb(awbNumber)}>
+                    <Button onClick={() => downloadAWB(pdfLink, awbNumber)}>
                       📥 Download
                     </Button>
                   </ButtonGroup>
@@ -171,15 +210,16 @@ export default function SamedayAwbs() {
             </Filters>
           }
           emptyState={
-            <EmptyState
-              heading="No AWBs found"
-              image=""
-            >
-              <p>No AWBs match your search criteria.</p>
-            </EmptyState>
+            <Box padding="400">
+              <EmptySearchResult
+                title="No AWBs found"
+                description="No AWBs match your search criteria."
+                withIllustration
+              />
+            </Box>
           }
         />
-      </LegacyCard>
+      </Card>
     </Page>
   );
 }
@@ -199,17 +239,17 @@ function isEmpty(value: string): boolean {
 }
 
 // Add missing TextField component with emoji instead of icon
-function TextField({ 
-  label, 
-  value, 
-  onChange, 
-  autoComplete, 
-  labelHidden 
-}: { 
-  label: string; 
-  value: string; 
-  onChange: (value: string) => void; 
-  autoComplete: string; 
+function TextField({
+  label,
+  value,
+  onChange,
+  autoComplete,
+  labelHidden
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  autoComplete: string;
   labelHidden?: boolean;
 }) {
   return (
@@ -225,8 +265,8 @@ function TextField({
           onChange={(e) => onChange(e.target.value)}
           autoComplete={autoComplete}
           placeholder="Search"
-          style={{ 
-            width: '100%', 
+          style={{
+            width: '100%',
             padding: '8px 8px 8px 32px',
             border: '1px solid #c4cdd5',
             borderRadius: '3px'

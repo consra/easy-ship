@@ -6,7 +6,7 @@ services:
       context: .
       dockerfile: Dockerfile.python
     ports:
-      - "5000:5000"
+      - "5001:5001"
     volumes:
       - ./debug:/app
     environment:
