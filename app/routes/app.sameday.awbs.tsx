@@ -1,6 +1,5 @@
 import { LoaderFunctionArgs } from "@remix-run/node";
 import { useLoaderData } from "@remix-run/react";
-import { authenticate } from "app/shopify.server";
 
 import {
   Badge,
@@ -15,63 +14,44 @@ import {
   ResourceList,
   Text
 } from "@shopify/polaris";
-import { SamedayClient } from "app/lib/sameday/client";
-import { SamedayGetAwbsRequest } from "app/lib/sameday/requests/awbs";
+import { prisma } from "app/db.server";
+import { authenticate } from "app/shopify.server";
 import { useCallback, useState } from "react";
 
 interface Awb {
   id: number;
   awbNumber: string;
-  date: string;
+  awbCost: number | null;
+  parcels: { position: number; awbNumber: string }[];
+  pdfLink: string;
   status: string;
-  service: string;
-  recipient: string;
-  delivered: boolean;
-  canceled: boolean;
-  trackingUrl?: string;
-  pdfLink?: string;
 }
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
   const shop = session.shop;
 
-  try {
-    const client = new SamedayClient(
-      process.env.SAMEDAY_USERNAME || "test",
-      process.env.SAMEDAY_PASSWORD || "test",
-      process.env.SAME_DAY_API_URL || "http://localhost:5001",
-      "Shopify App",
-      "1.0.0",
-      shop,
-    );
-
-    const awbsRequest = new SamedayGetAwbsRequest();
-    const response = await client.getAWBs(awbsRequest);
-
-    const awbs = response.getAwbs().map((awb: any): Awb => ({
-      id: awb.id,
-      awbNumber: awb.awbNumber,
-      date: awb.date,
-      status: awb.status,
-      service: awb.service,
-      recipient: awb.recipient,
-      delivered: awb.delivered ?? false,
-      canceled: awb.canceled ?? false,
-      trackingUrl: `https://sameday.ro/#awb=${awb.awbNumber}`,
-      pdfLink: awb.pdfLink,
-    }));
-
-    return Response.json({ awbs, error: null });
-  } catch (err: any) {
-    console.error("Error fetching AWBs:", err);
-    const errorMessage =
-      err instanceof Error ? err.message : "An error occurred while fetching AWBs";
-
-    return Response.json({ awbs: [], error: errorMessage });
+  if (!shop) {
+    throw new Response("Shop parameter is required", { status: 400 });
   }
-};
 
+  // fetch AWBs from the db
+  const awbsFromDb = await prisma.orderAwb.findMany({
+    where: { shop },
+    orderBy: { createdAt: "desc" },
+  });
+
+  const awbs = awbsFromDb.map((awb) => ({
+    id: awb.id,
+    awbNumber: awb.awbNumber,
+    awbCost: awb.awbCost,
+    parcels: awb.parcels,
+    pdfLink: awb.awbPdf,
+    status: awb.status,
+  }));
+
+  return { awbs };
+};
 export default function SamedayAwbs() {
   const { awbs } = useLoaderData<typeof loader>();
   const [queryValue, setQueryValue] = useState('');
@@ -151,7 +131,7 @@ export default function SamedayAwbs() {
     ]
     : [];
 
-  const filteredItems = awbs.filter((awb: Awb) => {
+  const filteredItems = awbs.filter((awb) => {
     return (
       !queryValue ||
       awb.awbNumber.toLowerCase().includes(queryValue.toLowerCase())
@@ -165,31 +145,47 @@ export default function SamedayAwbs() {
           resourceName={{ singular: 'AWB', plural: 'AWBs' }}
           items={filteredItems}
           renderItem={(awb) => {
-            const { id, awbNumber, date, status, service, recipient, pdfLink } = awb;
+            const { id, awbNumber, awbCost, parcels, pdfLink, status } = awb;
             const statusBadge = getStatusBadge(status);
             return (
-              <ResourceItem
-                id={id.toString()}
-                accessibilityLabel={`View details for ${awbNumber}`}
-                onClick={() => { }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              // <ResourceItem
+              //   id={id.toString()}
+              //   accessibilityLabel={`View details for ${awbNumber}`}
+              //   onClick={() => { }}
+              // >
+              //   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              //     <div>
+              //       <Text variant="bodyMd" fontWeight="bold" as="h3">
+              //         {awbNumber}
+              //       </Text>
+              //       <div>Date: {date}</div>
+              //       <div>Service: {service}</div>
+              //       <div>Recipient: {recipient}</div>
+              //       <div style={{ marginTop: '0.5rem' }}>{statusBadge}</div>
+              //     </div>
+              //     <ButtonGroup>
+              //       <Button onClick={() => printAWB(pdfLink, awbNumber)}>
+              //         🖨️ Print
+              //       </Button>
+              //       <Button onClick={() => downloadAWB(pdfLink, awbNumber)}>
+              //         📥 Download
+              //       </Button>
+              //     </ButtonGroup>
+              //   </div>
+              // </ResourceItem>
+
+              <ResourceItem id={id.toString()} accessibilityLabel={`View details for ${awbNumber}`} onClick={() => { }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <div>
                     <Text variant="bodyMd" fontWeight="bold" as="h3">
                       {awbNumber}
                     </Text>
-                    <div>Date: {date}</div>
-                    <div>Service: {service}</div>
-                    <div>Recipient: {recipient}</div>
-                    <div style={{ marginTop: '0.5rem' }}>{statusBadge}</div>
+                    <div>Cost: {awbCost ? `${awbCost} RON` : "N/A"}</div>
+                    {/* <div>Parcels: {parcels}</div> */}
+                    <div>Status: {status}</div>
                   </div>
                   <ButtonGroup>
-                    <Button onClick={() => printAWB(pdfLink, awbNumber)}>
-                      🖨️ Print
-                    </Button>
-                    <Button onClick={() => downloadAWB(pdfLink, awbNumber)}>
-                      📥 Download
-                    </Button>
+                    <Button onClick={() => window.open(pdfLink, "_blank")}>View PDF</Button>
                   </ButtonGroup>
                 </div>
               </ResourceItem>

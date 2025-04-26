@@ -16,40 +16,94 @@ export interface AwbParcel {
   description?: string;
 }
 
+export interface ThirdPartyPickup {
+  city: string;
+  county: string;
+  address: string;
+  name: string;
+  phone: string;
+  company?: {
+    name: string;
+    cui: string;
+    onrc: string;
+    iban: string;
+    bank: string;
+  };
+}
+
 export class SamedayPostAwbRequest {
   private pickupPointId: number;
-  private contactPerson: string;
-  private packageType: number;
+  private contactPersonId: number;
+  private packageType: string;
   private packageNumber: number;
-  private service: string;
-  private awbPayment: number;
-  private cashOnDelivery: number;
-  private cashOnDeliveryReturns: number;
+  private serviceId: number;
+  private awbPayment: string;
   private recipient: AwbRecipient;
   private parcels: AwbParcel[];
+  private insuredValue?: number;
+  private cashOnDeliveryAmount?: number;
+  private codCollectorType?: string;
+  private thirdPartyPickup?: ThirdPartyPickup;
+  private serviceTaxIds?: number[];
+  private deliveryIntervalServiceType?: number;
+  private reference?: string;
+  private observation?: string;
+  private priceObservation?: string;
+  private clientObservation?: string;
+  private lockerFirstMile?: number;
+  private lockerLastMile?: number;
+  private oohFirstMile?: number;
+  private oohLastMile?: number;
+  private currency?: string;
 
   constructor(
     pickupPointId: number,
-    contactPerson: string,
-    packageType: number,
+    contactPersonId: number,
+    packageType: string,
     packageNumber: number,
-    service: string,
-    awbPayment: number,
+    serviceId: number,
+    awbPayment: string,
     recipient: AwbRecipient,
     parcels: AwbParcel[],
-    cashOnDelivery: number = 0,
-    cashOnDeliveryReturns: number = 0
+    insuredValue?: number,
+    cashOnDeliveryAmount?: number,
+    codCollectorType?: string,
+    thirdPartyPickup?: ThirdPartyPickup,
+    serviceTaxIds?: number[],
+    deliveryIntervalServiceType?: number,
+    reference?: string,
+    observation?: string,
+    priceObservation?: string,
+    clientObservation?: string,
+    lockerFirstMile?: number,
+    lockerLastMile?: number,
+    oohFirstMile?: number,
+    oohLastMile?: number,
+    currency?: string
   ) {
     this.pickupPointId = pickupPointId;
-    this.contactPerson = contactPerson;
+    this.contactPersonId = contactPersonId;
     this.packageType = packageType;
     this.packageNumber = packageNumber;
-    this.service = service;
+    this.serviceId = serviceId;
     this.awbPayment = awbPayment;
-    this.cashOnDelivery = cashOnDelivery;
-    this.cashOnDeliveryReturns = cashOnDeliveryReturns;
     this.recipient = recipient;
     this.parcels = parcels;
+    this.insuredValue = insuredValue;
+    this.cashOnDeliveryAmount = cashOnDeliveryAmount;
+    this.codCollectorType = codCollectorType;
+    this.thirdPartyPickup = thirdPartyPickup;
+    this.serviceTaxIds = serviceTaxIds;
+    this.deliveryIntervalServiceType = deliveryIntervalServiceType;
+    this.reference = reference;
+    this.observation = observation;
+    this.priceObservation = priceObservation;
+    this.clientObservation = clientObservation;
+    this.lockerFirstMile = lockerFirstMile;
+    this.lockerLastMile = lockerLastMile;
+    this.oohFirstMile = oohFirstMile;
+    this.oohLastMile = oohLastMile;
+    this.currency = currency;
   }
 
   buildRequest(): any {
@@ -61,30 +115,45 @@ export class SamedayPostAwbRequest {
       getBody: () => ({
         getBody: () => JSON.stringify({
           pickupPointId: this.pickupPointId,
-          contactPerson: this.contactPerson,
+          contactPersonId: this.contactPersonId,
           packageType: this.packageType,
           packageNumber: this.packageNumber,
-          service: this.service,
+          serviceId: this.serviceId,
           awbPayment: this.awbPayment,
-          cashOnDelivery: this.cashOnDelivery,
-          cashOnDeliveryReturns: this.cashOnDeliveryReturns,
           recipient: this.recipient,
-          parcels: this.parcels
-        })
+          parcels: this.parcels,
+          insuredValue: this.insuredValue,
+          cashOnDeliveryAmount: this.cashOnDeliveryAmount,
+          codCollectorType: this.codCollectorType,
+          thirdPartyPickup: this.thirdPartyPickup,
+          serviceTaxIds: this.serviceTaxIds,
+          deliveryIntervalServiceType: this.deliveryIntervalServiceType,
+          reference: this.reference,
+          observation: this.observation,
+          priceObservation: this.priceObservation,
+          clientObservation: this.clientObservation,
+          lockerFirstMile: this.lockerFirstMile,
+          lockerLastMile: this.lockerLastMile,
+          oohFirstMile: this.oohFirstMile,
+          oohLastMile: this.oohLastMile,
+          currency: this.currency,
+        }),
       }),
       getHeaders: () => ({
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
       }),
-      getTimeout: () => 30000
+      getTimeout: () => 30000,
     };
   }
 }
-
 export class SamedayPostAwbResponse {
   private request: SamedayPostAwbRequest;
   private rawResponse: Response;
   private awbNumber: string = '';
-  private awbPdf: string = '';
+  private awbCost: number = 0;
+  private parcels: { position: number; awbNumber: string }[] = [];
+  private pdfLink: string = '';
+  private status: string = '';
 
   constructor(request: SamedayPostAwbRequest, rawResponse: Response) {
     this.request = request;
@@ -95,8 +164,15 @@ export class SamedayPostAwbResponse {
   private async parseResponse(): Promise<void> {
     try {
       const body = JSON.parse(await this.rawResponse.text());
-      this.awbNumber = body.awbNumber;
-      this.awbPdf = body.awbPdf;
+
+      this.awbNumber = body.awbNumber || '';
+      this.awbCost = body.awbCost || 0;
+      this.parcels = (body.parcels || []).map((parcel: any) => ({
+        position: parcel.position,
+        awbNumber: parcel.awbNumber,
+      }));
+      this.pdfLink = body.pdfLink || '';
+      this.status = body.status || '';
     } catch (error) {
       console.error('Error parsing AWB response:', error);
     }
@@ -106,7 +182,19 @@ export class SamedayPostAwbResponse {
     return this.awbNumber;
   }
 
-  getAwbPdf(): string {
-    return this.awbPdf;
+  getCost(): number {
+    return this.awbCost;
   }
-} 
+
+  getParcels(): { position: number; awbNumber: string }[] {
+    return this.parcels;
+  }
+
+  getPdfLink(): string {
+    return this.pdfLink;
+  }
+
+  getStatus(): string {
+    return this.status;
+  }
+}

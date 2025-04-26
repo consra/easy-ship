@@ -48,6 +48,8 @@ model OrderAwb {
   shop       String
   orderId    String
   awbNumber  String
+  awbCost    Float?
+  parcels    Json?
   awbPdf     String
   status     String
   createdAt  DateTime @default(now()) @db.Timestamp(6)

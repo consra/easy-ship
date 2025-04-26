@@ -4,6 +4,8 @@ CREATE TABLE "OrderAwb" (
     "shop" TEXT NOT NULL,
     "orderId" TEXT NOT NULL,
     "awbNumber" TEXT NOT NULL,
+    "awbCost" DOUBLE PRECISION,
+    "parcels" JSONB,
     "awbPdf" TEXT NOT NULL,
     "status" TEXT NOT NULL,
     "createdAt" TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,

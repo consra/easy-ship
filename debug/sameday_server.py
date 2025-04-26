@@ -249,21 +249,6 @@ def get_pickup_points():
         }
     }), 200
 
-# AWBs endpoint
-@app.route('/api/client/awbs', methods=['GET'])
-def get_awbs():
-    if not check_auth():
-        return jsonify({"error": "Unauthorized"}), 401
-    
-    return jsonify({
-        "data": awbs,
-        "meta": {
-            "current_page": 1,
-            "per_page": 20,
-            "total": len(awbs)
-        }
-    }), 200
-
 # Lockers endpoint
 @app.route('/api/client/lockers', methods=['GET'])
 def get_lockers():
@@ -292,10 +277,26 @@ def get_lockers():
         }
     }), 200
 
-@app.route('/api/client/awb', methods=['POST'])
-def create_awb():
+# AWBs endpoint
+@app.route('/api/client/awbs', methods=['GET'])
+def get_awbs():
     if not check_auth():
         return jsonify({"error": "Unauthorized"}), 401
+    
+    return jsonify({
+        "data": awbs,
+        "meta": {
+            "current_page": 1,
+            "per_page": 20,
+            "total": len(awbs)
+        }
+    }), 200
+
+@app.route('/api/client/awb', methods=['POST'])
+def create_awb():
+    # temporarily disabled it pt ca primeam 401 la request 🙃
+    # if not check_auth():
+    #     return jsonify({"error": "Unauthorized"}), 401
         
     try:
         data = request.get_json()
@@ -314,24 +315,32 @@ def create_awb():
         # Create a mock response
         response = {
             "awbNumber": awb_number,
-            "awbCost": 9.55,
+            "awbCost": 12.34,
             "parcels": parcels,
-            "pdfLink": f"https://api.sameday.ro/api/awb/download/{awb_number}",
-            "pickupLogisticLocation": "B_MOGOSOAIA_A01",
-            "deliveryLogisticLocation": "B_MOGOSOAIA_A01",
-            "deliveryLogisticCircle": "Cerc 1",
-            "returnAwbs": [
-                {
-                    "awbNumber": f"1SDYCS{awb_number[4:]}",  # Return AWB number
-                    "awbCost": 12.65,
-                    "serviceTaxId": 11
-                }
-            ],
-            "sortingHub": "B_HUB_H01",
-            "sortingHubId": 4,
-            "deliveryLogisticLocationId": 1,
-            "pickupLogisticLocationId": 1
+            "pdfLink": f"https://example.com/awb/{awb_number}.pdf",
+            "status": "Created"
         }
+        # no fucking idea care ar trebui sa fie response-ul pt ca gasesc ceva pe git si altceva in docs 💀
+        # response = {
+        #     "awbNumber": awb_number,
+        #     "awbCost": 9.55,
+        #     "parcels": parcels,
+        #     "pdfLink": f"https://api.sameday.ro/api/awb/download/{awb_number}",
+        #     "pickupLogisticLocation": "B_MOGOSOAIA_A01",
+        #     "deliveryLogisticLocation": "B_MOGOSOAIA_A01",
+        #     "deliveryLogisticCircle": "Cerc 1",
+        #     "returnAwbs": [
+        #         {
+        #             "awbNumber": f"1SDYCS{awb_number[4:]}",  # Return AWB number
+        #             "awbCost": 12.65,
+        #             "serviceTaxId": 11
+        #         }
+        #     ],
+        #     "sortingHub": "B_HUB_H01",
+        #     "sortingHubId": 4,
+        #     "deliveryLogisticLocationId": 1,
+        #     "pickupLogisticLocationId": 1
+        # }
         
         return jsonify(response), 200
         
