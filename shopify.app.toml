@@ -1,7 +1,9 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
-client_id = "18861815013c105ea81bd252767d9a6e"
-application_url = "https://globe-casinos-responsible-familiar.trycloudflare.com"
+client_id = "86986b6e6d9a99eac7d1e729cef55183"
+name = "easy-ship"
+handle = "easy-ship-18"
+application_url = "https://other-geological-headers-cemetery.trycloudflare.com"
 embedded = true
 name = "easy-ship"
 handle = "easy-ship-3"

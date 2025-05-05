@@ -9,14 +9,18 @@ import {
   Card,
   EmptySearchResult,
   Filters,
+  Frame,
+  Modal,
   Page,
   ResourceItem,
   ResourceList,
   Text
 } from "@shopify/polaris";
+import { AWBForm } from "app/components/AWBForm";
 import { prisma } from "app/db.server";
+import { SamedayPostAwbRequest } from "app/lib/sameday/requests/post-awb";
 import { authenticate } from "app/shopify.server";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 interface Awb {
   id: number;
@@ -52,9 +56,13 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
   return { awbs };
 };
+
 export default function SamedayAwbs() {
   const { awbs } = useLoaderData<typeof loader>();
   const [queryValue, setQueryValue] = useState('');
+  const [active, setActive] = useState(true);
+  const handleToggle = useCallback(() => setActive(!active), [active]);
+  const [formData, setFormData] = useState<any>(null);
 
   const handleQueryValueChange = useCallback(
     (value: string) => setQueryValue(value),
@@ -138,8 +146,94 @@ export default function SamedayAwbs() {
     );
   });
 
+  const generateAWB = async (formData: any) => {
+    console.log("Generating AWB with data:", formData);
+      // try {
+      //   const awbRequest = new SamedayPostAwbRequest(
+      //     101, // pickupPointId - TODO; get from.... cart?! after it's been selected
+      //     111, // contactPersonId - ?!? TODO; get from somewhere I guess
+      //     formData.packageType,
+      //     1, // Package number TODO TO REMOVE PACKAGE NUMBER
+      //     1, // Service ID - TODO WHERE FROM
+      //     "CLIENT", // AWB payment type
+      //     {
+      //       city: payload.shipping_address.city,
+      //       county: payload.shipping_address.province,
+      //       address: payload.shipping_address.address1,
+      //       name: payload.shipping_address.name,
+      //       phone: payload.shipping_address.phone,
+      //       email: payload.email,
+      //       postalCode: payload.shipping_address.zip,
+      //     },
+      //     [
+      //       {
+      //         weight: 1, // Default weight
+      //         description: "Order package",
+      //       },
+      //     ],
+      //     100, // Insured value
+      //     50, // Cash on delivery amount
+      //     "CLIENT", // COD collector type
+      //     undefined, // Third-party pickup (optional)
+      //     [11, 12], // Service tax IDs (example)
+      //     1000, // Delivery interval service type (example)
+      //     "Order123", // Reference
+      //     "Handle with care", // Observation
+      //     "Price observation", // Price observation
+      //     "Client observation", // Client observation
+      //     undefined, // Locker first mile
+      //     undefined, // Locker last mile
+      //     undefined, // OOH first mile
+      //     undefined, // OOH last mile
+      //     "RON" // Currency
+      //   );
+
+      //   const client = new SamedayClient(
+      //     process.env.SAMEDAY_USERNAME || "test",
+      //     process.env.SAMEDAY_PASSWORD || "test",
+      //     process.env.SAME_DAY_API_URL || "http://localhost:5001",
+      //     "Shopify App",
+      //     "1.0.0",
+      //     shop
+      //   );
+
+      //   // send the request to create the AWB
+      //   const response = await client.postAwb(awbRequest);
+
+      //   console.log("AWB Response:", response);
+
+      //   // save AWB data to the database ?
+      //   console.log("Attempting to save AWB to database...", response);
+      //   await prisma.orderAwb.create({
+      //     data: {
+      //       shop,
+      //       orderId: payload.id,
+      //       awbNumber: response.getAwbNumber(),
+      //       awbCost: response.getCost(),
+      //       parcels: response.getParcels(),
+      //       awbPdf: response.getPdfLink(),
+      //       status: "Created",
+      //     },
+      //   });
+      //   console.log("AWB successfully saved to database.");
+      // } catch (error) {
+      //   console.error("Error creating AWB:", error);
+      // }
+  };
+
+  const handleAWBFormSubmit = () => {
+    if (awbFormRef.current) {
+      const formData = awbFormRef.current.getFormData();
+      console.log("Form Data Submitted:", formData);
+      generateAWB(formData);
+      setActive(false);
+    }
+  };
+  const awbFormRef = useRef<any>(null); 
+
   return (
     <Page title="Sameday AWBs">
+      <Button onClick={handleToggle}> Create AWB </Button>
       <Card>
         <ResourceList
           resourceName={{ singular: 'AWB', plural: 'AWBs' }}
@@ -216,6 +310,27 @@ export default function SamedayAwbs() {
           }
         />
       </Card>
+
+      <div style={{ height: '500px' }}>
+        <Frame>
+          <Modal
+            open={active}
+            onClose={handleToggle}
+            title="Create AWB"
+            primaryAction={{
+              content: 'Create AWB',
+              onAction: handleAWBFormSubmit,
+            }}
+          >
+            <Modal.Section>
+              <p>
+                Use this form to create the AWB for Order XXXXX. Please fill in all required fields.
+              </p>
+              <AWBForm ref={awbFormRef} />
+            </Modal.Section>
+          </Modal>
+        </Frame>
+      </div>
     </Page>
   );
 }
