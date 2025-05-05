@@ -15,6 +15,7 @@ import {
   ResourceList,
   ResourceItem,
   Thumbnail,
+  Badge,
 } from "@shopify/polaris";
 import { useState } from "react";
 import { authenticate } from "../shopify.server";
@@ -46,21 +47,189 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const responseJson = await response.json();
   const themes = responseJson.data.themes.nodes;
   
+  // Fetch Shopify Functions
+  const functionsResponse = await admin.graphql(
+    `#graphql
+      query {
+        shopifyFunctions(first: 30) {
+          edges {
+            node {
+              id
+              title
+            }
+          }
+        }
+      }
+    `
+  );
+  
+  const functionsJson = await functionsResponse.json();
+  const hideShippingFunction = functionsJson.data.shopifyFunctions.edges
+    .find((edge: any) => edge?.node?.title === "hide-shipping-methods")?.node;
+
+  // Fetch delivery customizations to check if function is enabled
+  const customizationsResponse = await admin.graphql(
+    `#graphql
+      query {
+        deliveryCustomizations(first: 10) {
+          edges {
+            node {
+              id
+              title
+              functionId
+              enabled
+            }
+          }
+        }
+      }
+    `
+  );
+  
+  const customizationsJson = await customizationsResponse.json();
+  
+  // Find customization for our function
+  let functionEnabled = false;
+  let customizationId = null;
+  
+  if (hideShippingFunction?.id) {
+    const customization = customizationsJson.data.deliveryCustomizations.edges
+      .find((edge: any) => edge?.node?.functionId === hideShippingFunction.id)?.node;
+    
+    if (customization) {
+      functionEnabled = customization.enabled;
+      customizationId = customization.id;
+    }
+  }
+
   return json({
     shop: session.shop,
     cartPickerId: process.env.SHOPIFY_CART_PICKER_ID,
     isConnected: !!settings?.token,
-    themes
+    themes,
+    hideShippingFunctionId: hideShippingFunction?.id,
+    functionEnabled,
+    customizationId
   });
 };
 
+export const action = async ({ request }: ActionFunctionArgs) => {
+  const { admin } = await authenticate.admin(request);
+  const formData = await request.formData();
+  const functionId = formData.get("functionId") as string;
+  const customizationId = formData.get("customizationId") as string;
+  const currentlyEnabled = formData.get("currentlyEnabled") === "true";
+  
+  if (!functionId) {
+    return json({ 
+      success: false, 
+      errors: [{ message: "Function ID is required" }] 
+    }, { status: 400 });
+  }
+  
+  try {
+    let response;
+    
+    if (customizationId) {
+      // Update existing customization
+      response = await admin.graphql(`
+        mutation deliveryCustomizationUpdate($id: ID!, $deliveryCustomization: DeliveryCustomizationInput!) {
+          deliveryCustomizationUpdate(id: $id, deliveryCustomization: $deliveryCustomization) {
+            deliveryCustomization {
+              id
+              enabled
+            }
+            userErrors {
+              field
+              message
+            }
+          }
+        }
+      `, {
+        variables: {
+          id: customizationId,
+          deliveryCustomization: {
+            enabled: !currentlyEnabled
+          }
+        }
+      });
+    } else {
+      // Create new customization
+      response = await admin.graphql(`
+        mutation deliveryCustomizationCreate($deliveryCustomization: DeliveryCustomizationInput!) {
+          deliveryCustomizationCreate(deliveryCustomization: $deliveryCustomization) {
+            deliveryCustomization {
+              id
+              enabled
+            }
+            userErrors {
+              field
+              message
+            }
+          }
+        }
+      `, {
+        variables: {
+          deliveryCustomization: {
+            title: "Hide Shipping Methods",
+            enabled: true,
+            functionId: functionId,
+            metafields: []
+          }
+        }
+      });
+    }
+
+    const responseJson = await response.json();
+    
+    // Check for user errors
+    const userErrors = customizationId 
+      ? responseJson.data?.deliveryCustomizationUpdate?.userErrors 
+      : responseJson.data?.deliveryCustomizationCreate?.userErrors;
+      
+    if (userErrors?.length > 0) {
+      return json({
+        success: false,
+        errors: userErrors
+      }, { status: 400 });
+    }
+
+    return json({
+      success: true,
+      customizationId: customizationId 
+        ? responseJson.data?.deliveryCustomizationUpdate?.deliveryCustomization?.id
+        : responseJson.data?.deliveryCustomizationCreate?.deliveryCustomization?.id,
+      enabled: customizationId 
+        ? responseJson.data?.deliveryCustomizationUpdate?.deliveryCustomization?.enabled
+        : responseJson.data?.deliveryCustomizationCreate?.deliveryCustomization?.enabled
+    });
+
+  } catch (error) {
+    console.error("Failed to update delivery customization:", error);
+    return json({ 
+      success: false, 
+      errors: [{ message: "Failed to update delivery customization" }] 
+    }, { status: 500 });
+  }
+};
+
 export default function Index() {
-  const { shop, cartPickerId, isConnected, themes } = useLoaderData<typeof loader>();
+  const { shop, cartPickerId, isConnected, themes, hideShippingFunctionId, functionEnabled, customizationId } = useLoaderData<typeof loader>();
   const [showThemes, setShowThemes] = useState(false);
+  const fetcher = useFetcher();
 
   const getThemeEditorUrl = (themeId: string) => {
     const id = themeId.split('/').pop();
     return `https://${shop}/admin/themes/${id}/editor?context=apps&activateAppId=${cartPickerId}/cart-picker`;
+  };
+
+  const handleActivateExtension = async (themeId: string) => {
+    const formData = new FormData();
+    formData.append("themeId", themeId);
+    
+    fetcher.submit(formData, {
+      method: "post",
+      action: "/app"  // This will use the action in this route
+    });
   };
 
   return (
@@ -204,6 +373,60 @@ export default function Index() {
                   </BlockStack>
                 </div>
                 
+                <div style={{ 
+                  padding: '20px',
+                  borderRadius: '8px',
+                  backgroundColor: '#f1f8f5',
+                  borderLeft: '4px solid #00848e',
+                  marginBottom: '20px'
+                }}>
+                  <BlockStack gap="300">
+                    <InlineStack blockAlign="center" gap="300">
+                      <div style={{ fontSize: '24px' }}>⚙️</div>
+                      <Text variant="headingMd" as="h2">
+                        Shipping Function Control
+                      </Text>
+                        <div>
+                          <Badge tone={functionEnabled ? "success" : "critical"}>
+                            {functionEnabled ? "Enabled" : "Disabled"}
+                          </Badge>
+                        </div>
+                    </InlineStack>
+                    
+                    <Text variant="bodyMd" as="p">
+                      Enable or disable the function for hiding shipping methods.
+                    </Text>
+                    
+                    <InlineStack gap="300" align="left">
+                      <div>
+                        <fetcher.Form method="post">
+                          <input 
+                            type="hidden" 
+                            name="functionId" 
+                            value={hideShippingFunctionId} 
+                          />
+                          <input 
+                            type="hidden" 
+                            name="customizationId" 
+                            value={customizationId || ""} 
+                          />
+                          <input 
+                            type="hidden" 
+                            name="currentlyEnabled" 
+                            value={functionEnabled.toString()} 
+                          />
+                          <Button
+                            submit
+                            primary
+                          >
+                            {functionEnabled ? "Disable" : "Enable"} Function
+                          </Button>
+                        </fetcher.Form>
+                      </div>
+                    </InlineStack>
+                  </BlockStack>
+                </div>
+                
                 <Divider />
                 
                 <div style={{ textAlign: 'center', padding: '20px 0' }}>
@@ -226,8 +449,12 @@ export default function Index() {
                       <Text as="p">Cargus</Text>
                     </div>
                     <div style={{ textAlign: 'center' }}>
-                      <div style={{ fontSize: '32px', marginBottom: '8px' }}>🚛</div>
-                      <Text as="p">DHL</Text>
+                      <div style={{ fontSize: '32px', marginBottom: '8px' }}>📄</div>
+                      <Text as="p">Oblio</Text>
+                    </div>
+                    <div style={{ textAlign: 'center' }}>
+                      <div style={{ fontSize: '32px', marginBottom: '8px' }}>🧾</div>
+                      <Text as="p">Smart Bill</Text>
                     </div>
                   </div>
                 </div>

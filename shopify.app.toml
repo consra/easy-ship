@@ -1,12 +1,10 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
 client_id = "18861815013c105ea81bd252767d9a6e"
-application_url = "https://always-positioning-ul-blank.trycloudflare.com"
+application_url = "https://globe-casinos-responsible-familiar.trycloudflare.com"
 embedded = true
 name = "easy-ship"
-handle = "easy-ship-8"
-application_url = "https://explosion-agrees-environment-blowing.trycloudflare.com"
-embedded = true
+handle = "easy-ship-3"
 
 [build]
 include_config_on_deploy = true
@@ -34,13 +32,13 @@ scopes = "write_products, read_orders, read_customers, read_themes, write_delive
 
 [auth]
 redirect_urls = [
-  "https://always-positioning-ul-blank.trycloudflare.com/auth/callback",
-  "https://always-positioning-ul-blank.trycloudflare.com/auth/shopify/callback",
-  "https://always-positioning-ul-blank.trycloudflare.com/api/auth/callback"
+  "https://globe-casinos-responsible-familiar.trycloudflare.com/auth/callback",
+  "https://globe-casinos-responsible-familiar.trycloudflare.com/auth/shopify/callback",
+  "https://globe-casinos-responsible-familiar.trycloudflare.com/api/auth/callback"
 ]
 
 [app_proxy]
-url = "https://always-positioning-ul-blank.trycloudflare.com"
+url = "https://globe-casinos-responsible-familiar.trycloudflare.com"
 subpath = "easy-ship"
 prefix = "apps"
 

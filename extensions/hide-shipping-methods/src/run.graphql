@@ -1,0 +1,17 @@
+query RunInput {
+  deliveryCustomization {
+    metafield(namespace: "$app:hide-shipping-methods", key: "function-configuration") {
+      value
+    }
+  }
+
+  cart {
+    deliveryGroups {
+      deliveryOptions {
+        title
+        handle
+      }
+    }
+  }
+
+}
