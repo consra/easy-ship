@@ -1,97 +1,110 @@
-export interface AwbRecipient {
-  city: string;
-  county: string;
-  address: string;
-  name: string;
-  phone: string;
-  email?: string;
-  postalCode?: string;
-}
-
-export interface AwbParcel {
+export interface ParcelDimensionsObject {
   weight: number;
-  length?: number;
-  height?: number;
-  width?: number;
-  description?: string;
+  width: number;
+  length: number;
+  height: number;
 }
 
-export interface ThirdPartyPickup {
-  city: string;
-  county: string;
+export enum AwbPaymentType {
+  CLIENT
+  // RECIPENT | THIRD_PARTY -- currently not supported on the Sameday API
+};
+
+export enum PackageType {
+  PARCEL,
+  ENVELOPE,
+  LARGE,
+}
+
+export interface CompanyEntityObject {
+  name: string;
+  cui: string;
+  onrcNumber: string;
+  iban: string;
+  bank: string;
+}
+
+export interface EntityObject {
+  city: string | number;
+  county: string | number;
   address: string;
   name: string;
   phone: string;
-  company?: {
-    name: string;
-    cui: string;
-    onrc: string;
-    iban: string;
-    bank: string;
-  };
+  company?: CompanyEntityObject | null;
+  postalCode?: string | null;
+}
+export interface AwbRecipientEntityObject extends EntityObject {
+  email: string;
 }
 
+export type CodCollectorType = 'CLIENT'; // 'THIRD_PARTY' -- currently not supported on the Sameday API
+export interface ThirdPartyPickupEntityObject extends EntityObject {
+  // exactly as defined in the Sameday API
+  // https://github.com/sameday-courier/php-sdk/blob/master/src/Sameday/Objects/PostAwb/Request/EntityObject.php
+}
+export type DeliveryInterval = {
+  startHour: number;
+  endHour: number;
+}
 export class SamedayPostAwbRequest {
   private pickupPointId: number;
-  private contactPersonId: number;
-  private packageType: string;
-  private packageNumber: number;
+  private contactPersonId: number | null;
+  private packageType: PackageType;
+  private parcelsDimensions: ParcelDimensionsObject[];
   private serviceId: number;
-  private awbPayment: string;
-  private recipient: AwbRecipient;
-  private parcels: AwbParcel[];
-  private insuredValue?: number;
-  private cashOnDeliveryAmount?: number;
-  private codCollectorType?: string;
-  private thirdPartyPickup?: ThirdPartyPickup;
-  private serviceTaxIds?: number[];
-  private deliveryIntervalServiceType?: number;
-  private reference?: string;
-  private observation?: string;
-  private priceObservation?: string;
-  private clientObservation?: string;
-  private lockerFirstMile?: number;
-  private lockerLastMile?: number;
-  private oohFirstMile?: number;
-  private oohLastMile?: number;
-  private currency?: string;
+  private awbPayment: AwbPaymentType;
+  private awbRecipient: AwbRecipientEntityObject;
+  private insuredValue: number;
+  private cashOnDeliveryAmount: number;
+  private cashOnDeliveryCollector: CodCollectorType | null;
+  private thirdPartyPickup: ThirdPartyPickupEntityObject | null;
+  private serviceTaxIds: number[];
+  private deliveryIntervalServiceType: DeliveryInterval[] | null;
+  private reference: string | null;
+  private observation: string | null;
+  private priceObservation: string | null;
+  private clientObservation: string | null;
+  private lockerFirstMile: number | null;
+  private lockerLastMile: number | null;
+  private oohFirstMile: number | null;
+  private oohLastMile: number | null;
+  private currency: string | null;
 
   constructor(
     pickupPointId: number,
-    contactPersonId: number,
-    packageType: string,
-    packageNumber: number,
+    contactPersonId: number | null,
+    packageType: PackageType,
+    parcelsDimensions: ParcelDimensionsObject[],
     serviceId: number,
-    awbPayment: string,
-    recipient: AwbRecipient,
-    parcels: AwbParcel[],
-    insuredValue?: number,
-    cashOnDeliveryAmount?: number,
-    codCollectorType?: string,
-    thirdPartyPickup?: ThirdPartyPickup,
-    serviceTaxIds?: number[],
-    deliveryIntervalServiceType?: number,
-    reference?: string,
-    observation?: string,
-    priceObservation?: string,
-    clientObservation?: string,
-    lockerFirstMile?: number,
-    lockerLastMile?: number,
-    oohFirstMile?: number,
-    oohLastMile?: number,
-    currency?: string
+    awbPayment: AwbPaymentType,
+    awbRecipient: AwbRecipientEntityObject,
+    insuredValue: number,
+    cashOnDeliveryAmount: number,
+    cashOnDeliveryCollector: CodCollectorType | null,
+    thirdPartyPickup: ThirdPartyPickupEntityObject | null,
+    serviceTaxIds: number[],
+    deliveryIntervalServiceType: DeliveryInterval[] | null,
+    reference: string | null,
+    observation: string | null,
+    priceObservation: string | null,
+    clientObservation: string | null,
+    lockerFirstMile: number | null,
+    lockerLastMile: number | null,
+    oohFirstMile: number | null,
+    oohLastMile: number | null,
+    currency: string | null,
+
   ) {
     this.pickupPointId = pickupPointId;
     this.contactPersonId = contactPersonId;
     this.packageType = packageType;
-    this.packageNumber = packageNumber;
+    this.parcelsDimensions = parcelsDimensions;
     this.serviceId = serviceId;
     this.awbPayment = awbPayment;
-    this.recipient = recipient;
-    this.parcels = parcels;
+    this.awbRecipient = awbRecipient;
     this.insuredValue = insuredValue;
     this.cashOnDeliveryAmount = cashOnDeliveryAmount;
-    this.codCollectorType = codCollectorType;
+    this.cashOnDeliveryCollector = cashOnDeliveryCollector;
     this.thirdPartyPickup = thirdPartyPickup;
     this.serviceTaxIds = serviceTaxIds;
     this.deliveryIntervalServiceType = deliveryIntervalServiceType;
@@ -117,14 +130,13 @@ export class SamedayPostAwbRequest {
           pickupPointId: this.pickupPointId,
           contactPersonId: this.contactPersonId,
           packageType: this.packageType,
-          packageNumber: this.packageNumber,
+          parcelsDimensions: this.parcelsDimensions,
           serviceId: this.serviceId,
           awbPayment: this.awbPayment,
-          recipient: this.recipient,
-          parcels: this.parcels,
+          awbRecipient: this.awbRecipient,
           insuredValue: this.insuredValue,
           cashOnDeliveryAmount: this.cashOnDeliveryAmount,
-          codCollectorType: this.codCollectorType,
+          cashOnDeliveryCollector: this.cashOnDeliveryCollector,
           thirdPartyPickup: this.thirdPartyPickup,
           serviceTaxIds: this.serviceTaxIds,
           deliveryIntervalServiceType: this.deliveryIntervalServiceType,
@@ -146,6 +158,8 @@ export class SamedayPostAwbRequest {
     };
   }
 }
+
+// TODO: see what exactly what the Sameday API returns
 export class SamedayPostAwbResponse {
   private request: SamedayPostAwbRequest;
   private rawResponse: Response;

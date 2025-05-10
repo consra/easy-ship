@@ -44,14 +44,20 @@ model SamedaySettings {
 }
 
 model OrderAwb {
-  id         Int      @id @default(autoincrement())
-  shop       String
-  orderId    String
+  id           Int   @id @default(autoincrement())
+  orderId      String 
+  shop         String
+  name         String
+  number       String
+  totalPrice   String
+  totalWeight  String
+  customerName String
+  customerAddress String
+  isFulfilled Boolean
+  financialStatus String
   awbNumber  String
-  awbCost    Float?
-  parcels    Json?
+  currency    String
   awbPdf     String
-  status     String
   createdAt  DateTime @default(now()) @db.Timestamp(6)
   updatedAt  DateTime @updatedAt @db.Timestamp(6)
 

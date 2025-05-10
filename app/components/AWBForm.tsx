@@ -1,19 +1,14 @@
-import { Button, Checkbox, Form, FormLayout, Select, TextField } from "@shopify/polaris";
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useState } from "react";
+import { Checkbox, Form, FormLayout, Select, TextField } from "@shopify/polaris";
+import { PackageType } from "app/lib/sameday/requests/post-awb";
+import { forwardRef, useCallback, useImperativeHandle, useState } from "react";
 
-
-const packageOptions = [
-  { label: "Parcel", value: "0" },
-  { label: "Envelope", value: "1" },
-  { label: "Large", value: "2" },
-];
-
+// TODO: should be pulled from the Services API
 const serviceOptions = [
   { label: "24h", value: "24h" },
   { label: "Locker Nextday", value: "locker-nextday" },
 ];
 
-
+// TODO: check if this is the correct map
 export const countiesAndCities = {
   "Alba": ["Alba Iulia", "Aiud", "Blaj", "Cugir", "Sebeș"],
   "Arad": ["Arad", "Chișineu-Criș", "Curtici", "Ineu", "Lipova"],
@@ -59,23 +54,39 @@ export const countiesAndCities = {
   "Vrancea": ["Focșani", "Adjud", "Mărășești", "Panciu", "Odobești"],
 };
 
+const packageTypeOptions = Object.keys(PackageType)
+  .filter(key => isNaN(Number(key)))
+  .map(key => ({
+    label: key,
+    value: PackageType[key as keyof typeof PackageType].toString(),
+  }));
+
 export const AWBForm = forwardRef((_, ref) => {
-  const [packageType, setPackageType] = useState("0"); // Default to PARCEL
+  const [packageType, setPackageType] = useState<PackageType>(PackageType.PARCEL); // Default to PARCEL
   const [numOfPackages, setNumOfPackages] = useState(1);
   const [parcelWeight, setParcelWeight] = useState(1);
   const [parcelWidth, setParcelWidth] = useState(0);
   const [parcelHeight, setParcelHeight] = useState(0);
   const [parcelLength, setParcelLength] = useState(0);
   const [codAmount, setCodAmount] = useState(0); // Cash on Delivery amount
-  const [services, setServices] = useState("24h"); // Default to "24h"
+  const [services, setServices] = useState("24h"); // Default to "24h" - TODO: should be pulled from the Services API & logic needs to be updated
   const [personalDelivery, setPersonalDelivery] = useState(false);
   const [insuredValue, setInsuredValue] = useState(0);
   const [clientReference, setClientReference] = useState(0);
   const [observation, setObservation] = useState("");
   const [county, setCounty] = useState<keyof typeof countiesAndCities | "">("");
   const [city, setCity] = useState("");
+  const [errors, setErrors] = useState({
+    numOfPackages: false,
+    parcelWeight: false,
+    parcelWidth: false,
+    parcelHeight: false,
+    parcelLength: false,
+    county: false,
+    city: false,
+  });
 
-  const handlePackageTypeChange = useCallback((value: string) => setPackageType(value), []);
+  const handlePackageTypeChange = useCallback((value: string) => setPackageType(Number(value) as PackageType), []);
   const handleNumOfPackagesChange = useCallback((value: string) => setNumOfPackages(Number(value)), []);
   const handleParcelWeightChange = useCallback((value: string) => setParcelWeight(Number(value)), []);
   const handleParcelWidthChange = useCallback((value: string) => setParcelWidth(Number(value)), []);
@@ -86,7 +97,20 @@ export const AWBForm = forwardRef((_, ref) => {
   const handleInsuredValueChange = useCallback((value: string) => setInsuredValue(Number(value)), []);
   const handleClientReferenceChange = useCallback((value: string) => setClientReference(Number(value)), []);
   const handleObservationChange = useCallback((value: string) => setObservation(value), []);
-
+  
+  const validateForm = () => {
+    const newErrors = {
+      numOfPackages: numOfPackages <= 0,
+      parcelWeight: parcelWeight <= 0,
+      parcelWidth: parcelWidth <= 0,
+      parcelHeight: parcelHeight <= 0,
+      parcelLength: parcelLength <= 0,
+      county: !county,
+      city: !city,
+    };
+    setErrors(newErrors);
+    return !Object.values(newErrors).some((error) => error);
+  };
 
   useImperativeHandle(ref, () => ({
     getFormData: () => ({
@@ -105,21 +129,22 @@ export const AWBForm = forwardRef((_, ref) => {
       county,
       city,
     }),
+    validateForm,
   }));
   const handlePersonalDeliveryChange = useCallback(
     (newChecked: boolean) => setPersonalDelivery(newChecked),
     []
   );
 
-
   return (
     <Form onSubmit={() => { }} method="post">
       <FormLayout>
         <Select
           label="Package type"
-          options={packageOptions}
+          options={packageTypeOptions}
           onChange={handlePackageTypeChange}
-          value={packageType}
+          value={packageType.toString()}
+          requiredIndicator
         />
 
         <TextField
@@ -128,6 +153,8 @@ export const AWBForm = forwardRef((_, ref) => {
           value={numOfPackages.toString()}
           onChange={handleNumOfPackagesChange}
           autoComplete="off"
+          requiredIndicator
+          error={errors.numOfPackages ? "Number of packages must be greater than 0." : undefined}
         />
 
         <FormLayout.Group>
@@ -137,6 +164,8 @@ export const AWBForm = forwardRef((_, ref) => {
             value={parcelWeight.toString()}
             onChange={handleParcelWeightChange}
             autoComplete="off"
+            requiredIndicator
+            error={errors.parcelWeight ? "Required" : undefined}
           />
           <TextField
             label="Width (cm)"
@@ -144,6 +173,8 @@ export const AWBForm = forwardRef((_, ref) => {
             value={parcelWidth.toString()}
             onChange={handleParcelWidthChange}
             autoComplete="off"
+            requiredIndicator
+            error={errors.parcelWidth ? "Required" : undefined}
           />
           <TextField
             label="Height (cm)"
@@ -151,6 +182,8 @@ export const AWBForm = forwardRef((_, ref) => {
             value={parcelHeight.toString()}
             onChange={handleParcelHeightChange}
             autoComplete="off"
+            requiredIndicator
+            error={errors.parcelHeight ? "Required" : undefined}
           />
           <TextField
             label="Length (cm)"
@@ -158,6 +191,8 @@ export const AWBForm = forwardRef((_, ref) => {
             value={parcelLength.toString()}
             onChange={handleParcelLengthChange}
             autoComplete="off"
+            requiredIndicator
+            error={errors.parcelLength ? "Required" : undefined}
           />
         </FormLayout.Group>
 
@@ -176,6 +211,8 @@ export const AWBForm = forwardRef((_, ref) => {
               setCounty(value as keyof typeof countiesAndCities | "");
               setCity("");
             }}
+            requiredIndicator
+            error={errors.county ? "County is required." : undefined}
           />
 
           <Select
@@ -192,6 +229,8 @@ export const AWBForm = forwardRef((_, ref) => {
             value={city}
             onChange={(value) => setCity(value)}
             disabled={!county}
+            requiredIndicator
+            error={errors.city ? "City is required." : undefined}
           />
         </FormLayout.Group>
 
@@ -243,9 +282,6 @@ export const AWBForm = forwardRef((_, ref) => {
           autoComplete="off"
           multiline
         />
-
-
-
       </FormLayout>
     </Form>
   );

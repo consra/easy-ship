@@ -10,10 +10,22 @@ export const QUEUE_NAMES = {
   GENERATE_ORDER: 'generate-order'
 }
 
+const formatAddress = (address: any) => {
+  if (!address) return 'No address available.';
+
+  const parts = [
+    address.province,
+    address.country,
+    address.country_code ? `(${address.country_code})` : null
+  ];
+
+  return parts.filter(Boolean).join(', ');
+}
+
 export const startQueue = async () => {
   try {
     await boss.start();
-    console.log('Queue started successfully');
+    console.log('Queue started successfully 🍀');
 
     if (!(await boss.getQueueSize(QUEUE_NAMES.GENERATE_ORDER))) {
       await boss.createQueue(QUEUE_NAMES.GENERATE_ORDER);
@@ -22,11 +34,14 @@ export const startQueue = async () => {
     // Register workers
     boss.work(QUEUE_NAMES.GENERATE_ORDER, async (jobs) => {
       const job = jobs[0];
-      const { shop, order, topic } = job.data;
-      
+      const { shop, order } = job.data;
+
       try {
-        console.log('===========Working on order', job.data);
-        
+        console.log(`>>>>>>>>>>>>>>>>>>>>>>>>> 🚀 Processing order ${order.id} for shop ⚪️ ${shop} ⚪️.........`);
+        console.log('▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒');
+        console.log(order);
+
+
         // Get shop settings
         const settings = await prisma.samedaySettings.findUnique({
           where: { shop }
@@ -37,20 +52,37 @@ export const startQueue = async () => {
           return;
         }
 
-        // Process order here
-        console.log(`Processing order ${order.id} for shop ${shop}`);
-        
         // TODO: Implement order processing logic
         // 429 retry
 
-        
+        // Save order to database
+        await prisma.orderAwb.create({
+          data: {
+            orderId: `${order.id}`,
+            shop,
+            currency: order.currency,
+            name: order.name,
+            number: `${order.number}`,
+            totalPrice: order.total_price,
+            totalWeight: `${order.total_weight}`,
+            customerName: `${order.customer.id}`,
+            customerAddress: formatAddress(order.customer.default_address),
+            isFulfilled: order.fulfillment_status ?? false,
+            financialStatus: order.financial_status,
+            awbNumber: '',
+            awbPdf: '',
+          }
+        });
+
+        console.log('▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒');
+        console.log('<<<<<<<<<<<<<<<<<<<<<<<<< ✅ Done!');
       } catch (error) {
-        console.error('Error processing order:', error);
+        console.error(`🔴 Error processing order ${order.id}: `, error);
         throw error; // This will cause the job to be retried
       }
     });
   } catch (error) {
-    console.error('Error starting queue:', error);
+    console.error('🔴 Error starting queue: ', error);
     throw error;
   }
 }
