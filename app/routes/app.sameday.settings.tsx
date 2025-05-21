@@ -79,7 +79,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     const client = new SamedayClient(
       username,
       password,
-      process.env.SAME_DAY_API_URL || "http://localhost:5001",
+      process.env.SAME_DAY_API_URL || "https://sameday-api.demo.zitec.com",
       'Shopify App',
       '1.0.0',
       shop

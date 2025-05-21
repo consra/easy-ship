@@ -35,4 +35,4 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     console.error("Error fetching services:", error);
     return json({ error: "Unauthorized" }, { status: 401 });
   }
-}; 
+};

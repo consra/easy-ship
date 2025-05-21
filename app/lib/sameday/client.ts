@@ -3,20 +3,13 @@
  */
 import { SamedayGetAwbsRequest, SamedayGetAwbsResponse } from './requests/awbs';
 import { SamedayGetPickupPointsRequest, SamedayGetPickupPointsResponse } from './requests/pickup-points';
+import { SamedayGetServicesRequest, SamedayGetServicesResponse } from './requests/services';
 import { SamedayPostAwbRequest, SamedayPostAwbResponse } from './requests/post-awb';
 import { PrismaPersistentDataHandler } from './prisma-handler';
 
-interface RawResponse {
-  getBody: () => string;
-  getStatusCode: () => number;
-  getHeaders: () => Record<string, string>;
-}
-
 export class SamedayClient {
   static VERSION = '2.4.1';
-  static API_HOST = 'https://api.sameday.ro';
-  static KEY_TOKEN = 'token';
-  static KEY_TOKEN_EXPIRES = 'expires_at';
+  static API_HOST = 'https://sameday-api.demo.zitec.com';
 
   private username: string;
   private password: string;
@@ -101,10 +94,18 @@ export class SamedayClient {
 
     while (++try_count) {
       if (request.isNeedAuth()) {
-        headers['X-AUTH-TOKEN'] = await this.getToken();
+        headers['X-Auth-Token'] = await this.getToken();
       }
 
       try {
+        console.log(headers);
+        console.log(url);
+        console.log(request.getBody());
+        console.log(request.getMethod());
+        console.log(request.getTimeout());
+        console.log(request.getQueryParams());
+        console.log(request.getEndpoint());
+
         const response = await fetch(url, {
           method: request.getMethod(),
           headers: headers,
@@ -115,6 +116,9 @@ export class SamedayClient {
 
         const responseText = await response.text();
         
+        console.log('===================response');
+        console.log(responseText);
+
         rawResponse = {
           getBody: () => responseText,
           getStatusCode: () => response.status,
@@ -206,10 +210,10 @@ export class SamedayClient {
     // Get a new token
     const request = new SamedayAuthenticateRequest(this.username, this.password);
     const rawResponse = await this.sendRequest(request.buildRequest());
-    const response = new SamedayAuthenticateResponse(request, rawResponse);
+    const response = new SamedayAuthenticateResponse(rawResponse);
 
     // Save the token
-    this.persistentDataHandler.set(response.getToken(), response.getExpiresAt().toISOString());
+    this.persistentDataHandler.set(response.getToken(), response.getExpiresAt());
 
     return response.getToken();
   }
@@ -233,7 +237,7 @@ export class SamedayClient {
    */
   async authenticate(request: SamedayAuthenticateRequest): Promise<SamedayAuthenticateResponse> {
     const rawResponse = await this.sendRequest(request.buildRequest());
-    return new SamedayAuthenticateResponse(request, rawResponse);
+    return new SamedayAuthenticateResponse(rawResponse);
   }
 
   /**
@@ -352,14 +356,16 @@ export class SamedayAuthenticateRequest {
     return {
       getEndpoint: () => '/api/authenticate',
       getMethod: () => 'POST',
-      getHeaders: () => ({ 'Content-Type': 'application/json' }),
-      getBody: () => ({
-        getBody: () => JSON.stringify({
-          username: this.username,
-          password: this.password
-        })
+      getHeaders: () => ({
+        'X-Auth-Username': this.username,
+        'X-Auth-Password': this.password
       }),
-      getQueryParams: () => ({}),
+      getBody: () => ({
+        getBody: () => null
+      }),
+      getQueryParams: () => ({
+        'remember_me': 1
+      }),
       getTimeout: () => 30000,
       isNeedAuth: () => false
     };
@@ -370,13 +376,11 @@ export class SamedayAuthenticateRequest {
  * Response for authentication
  */
 export class SamedayAuthenticateResponse {
-  private request: SamedayAuthenticateRequest;
   private rawResponse: any;
   private token: string = '';
-  private expiresAt: Date = new Date();
+  private expireAt: Date = new Date();
   
-  constructor(request: SamedayAuthenticateRequest, rawResponse: any) {
-    this.request = request;
+  constructor(rawResponse: any) {
     this.rawResponse = rawResponse;
     this.parseResponse();
   }
@@ -385,10 +389,16 @@ export class SamedayAuthenticateResponse {
     const body = JSON.parse(this.rawResponse.getBody());
     this.token = body.token;
     
-    // Calculate expiration date (typically 24 hours from now)
-    const expiresAt = new Date();
-    expiresAt.setHours(expiresAt.getHours() + 24);
-    this.expiresAt = expiresAt;
+    // Parse and validate the expiration date
+    const expireAt = new Date(body.expire_at);
+    if (isNaN(expireAt.getTime())) {
+      // If invalid date, set to 12 hours from now
+      const fallbackDate = new Date();
+      fallbackDate.setHours(fallbackDate.getHours() + 12);
+      this.expireAt = fallbackDate;
+    } else {
+      this.expireAt = expireAt;
+    }
   }
 
   getToken(): string {
@@ -396,36 +406,6 @@ export class SamedayAuthenticateResponse {
   }
 
   getExpiresAt(): Date {
-    return this.expiresAt;
-  }
-}
-
-/**
- * Response for services
- */
-export class SamedayGetServicesResponse {
-  private request: any;
-  private rawResponse: RawResponse;
-  private services: any[] = [];
-  private meta: any = {};
-  
-  constructor(request: any, rawResponse: RawResponse) {
-    this.request = request;
-    this.rawResponse = rawResponse;
-    this.parseResponse();
-  }
-
-  private parseResponse(): void {
-    const body = JSON.parse(this.rawResponse.getBody());
-    this.services = body.data || [];
-    this.meta = body.meta || {};
-  }
-
-  getServices(): any[] {
-    return this.services;
-  }
-
-  getMeta(): any {
-    return this.meta;
+    return this.expireAt;
   }
 }

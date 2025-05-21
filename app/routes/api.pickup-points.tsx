@@ -57,25 +57,11 @@ const createSamedayClient = (settings: any, shop: string) => {
   return new SamedayClient(
     settings.username,
     settings.password,
-    process.env.SAME_DAY_API_URL || 'http://localhost:5000',
+    process.env.SAME_DAY_API_URL || 'https://sameday-api.demo.zitec.com',
     'Shopify App',
     '1.0.0',
     shop
   );
-};
-
-// Transform pickup points data
-const transformPickupPoints = (points: any[]) => {
-  return points.map((point: any) => ({
-    id: point.id,
-    samedayId: point.samedayId,
-    name: point.name,
-    address: point.address,
-    city: point.city,
-    county: point.county,
-    country: point.county,
-    status: point.status
-  }));
 };
 
 // Filter active pickup points
@@ -105,8 +91,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     const pickupPointsRequest = new SamedayGetPickupPointsRequest();
     const response = await client.getPickupPoints(pickupPointsRequest);
     
-    // Transform and filter pickup points
-    const pickupPoints = transformPickupPoints(response.getPickupPoints());
+    // Filter pickup points
+    const pickupPoints = response.getPickupPoints();
     const activePickupPoints = filterActivePickupPoints(pickupPoints);
     
     // Return success response

@@ -12,52 +12,77 @@ services = [
     {
         "id": 1,
         "name": "2H",
-        "code": "2H",
-        "description": "2 Hour Delivery",
-        "price": 15.0,
-        "priceWithTva": 17.85,
-        "currency": "RON",
+        "serviceCode": "2H_code",
+        "deliveryType": {
+            "id": 1,
+            "name": "Sameday"
+        },
+        "defaultServices": True,
         "serviceOptionalTaxes": []
     },
     {
         "id": 2,
         "name": "3H",
-        "code": "3H",
-        "description": "3 Hour Delivery",
-        "price": 12.0,
-        "priceWithTva": 14.28,
-        "currency": "RON",
+        "serviceCode": "3H",
+        "deliveryType": {
+            "id": 1,
+            "name": "Sameday"
+        },
+        "defaultServices": False,
         "serviceOptionalTaxes": []
     },
     {
         "id": 3,
         "name": "6H",
-        "code": "6H",
-        "description": "6 Hour Delivery",
-        "price": 10.0,
-        "priceWithTva": 11.9,
-        "currency": "RON",
-        "serviceOptionalTaxes": []
+        "serviceCode": "6H",
+        "deliveryType": {
+            "id": 1,
+            "name": "Sameday"
+        },
+        "defaultServices": False,
+        "serviceOptionalTaxes": [
+            {
+                "costType": "Fix",
+                "id": 17,
+                "name": "Taxa selectabila",
+                "tax": 10,
+                "packageType": 0
+            },
+            {
+                "costType": "Percentage",
+                "id": 18,
+                "name": "Taxa selectabila 2",
+                "tax": 15,
+                "packageType": 0
+            }
+        ]
     },
     {
-        "id": 4,
+        "id": 7,
         "name": "24H",
-        "code": "24H",
-        "description": "Door to Door Delivery",
-        "price": 8.0,
-        "priceWithTva": 9.52,
-        "currency": "RON",
-        "serviceOptionalTaxes": []
-    },
-    {
-        "id": 5,
-        "name": "Locker Sameday",
-        "code": "Locker",
-        "description": "EasyBox Delivery",
-        "price": 7.0,
-        "priceWithTva": 8.33,
-        "currency": "RON",
-        "serviceOptionalTaxes": []
+        "serviceCode": "24",
+        "deliveryType": {
+            "id": 2,
+            "name": "NextDay"
+        },
+        "defaultServices": False,
+        "serviceOptionalTaxes": [
+            {
+                "costType": "Fix",
+                "id": 20,
+                "name": "Reambalare",
+                "tax": 6,
+                "packageType": 1
+            },
+            {
+                "costType": "Procentual",
+                "id": 23,
+                "name": "Deschidere Colet",
+                "tax": 1.1,
+                "packageType": 2,
+                "taxCode": "OPCG"
+            }
+        ]
     }
 ]
 

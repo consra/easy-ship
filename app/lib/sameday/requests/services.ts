@@ -1,7 +1,9 @@
 /**
  * Request to get services list.
  */
-class SamedayGetServicesRequest {
+export class SamedayGetServicesRequest {
+  private page: number;
+  private countPerPage: number;
   /**
    * SamedayGetServicesRequest constructor.
    *
@@ -18,7 +20,15 @@ class SamedayGetServicesRequest {
    * 
    * @returns {Object} The request object
    */
-  buildRequest() {
+  buildRequest(): {
+    isNeedAuth: () => boolean;
+    getMethod: () => string;
+    getEndpoint: () => string;
+    getQueryParams: () => { page: number; countPerPage: number };
+    getBody: () => null;
+    getHeaders: () => Record<string, never>;
+    getTimeout: () => number;
+  } {
     return {
       isNeedAuth: () => true,
       getMethod: () => 'GET',
@@ -35,7 +45,7 @@ class SamedayGetServicesRequest {
    * 
    * @returns {Object} Pagination parameters
    */
-  buildPagination() {
+  buildPagination(): { page: number; countPerPage: number } {
     return {
       page: this.page,
       countPerPage: this.countPerPage
@@ -47,7 +57,7 @@ class SamedayGetServicesRequest {
    * 
    * @returns {number} The page number
    */
-  getPage() {
+  getPage(): number {
     return this.page;
   }
 
@@ -57,7 +67,7 @@ class SamedayGetServicesRequest {
    * @param {number} page - The page number
    * @returns {SamedayGetServicesRequest} This instance for method chaining
    */
-  setPage(page) {
+  setPage(page: number): this {
     this.page = page;
     return this;
   }
@@ -67,7 +77,7 @@ class SamedayGetServicesRequest {
    * 
    * @returns {number} The count per page
    */
-  getCountPerPage() {
+  getCountPerPage(): number {
     return this.countPerPage;
   }
 
@@ -77,10 +87,50 @@ class SamedayGetServicesRequest {
    * @param {number} countPerPage - The count per page
    * @returns {SamedayGetServicesRequest} This instance for method chaining
    */
-  setCountPerPage(countPerPage) {
+  setCountPerPage(countPerPage: number): this {
     this.countPerPage = countPerPage;
     return this;
   }
 }
 
-export { SamedayGetServicesRequest };
+interface RawResponse {
+  getBody: () => string;
+  getStatusCode: () => number;
+  getHeaders: () => Record<string, string>;
+}
+
+/**
+ * Response for services
+ */
+export class SamedayGetServicesResponse {
+  private request: any;
+  private rawResponse: RawResponse;
+  private services: any[] = [];
+  private meta: any = {};
+  
+  constructor(request: any, rawResponse: RawResponse) {
+    this.request = request;
+    this.rawResponse = rawResponse;
+    this.parseResponse();
+  }
+
+  private parseResponse(): void {
+    try {
+      const body = JSON.parse(this.rawResponse.getBody());
+      this.services = body.data || [];
+      this.meta = body.meta || {};
+    } catch (error) {
+      console.error('Error parsing response:', error);
+      this.services = [];
+      this.meta = {};
+    }
+  }
+
+  getServices(): any[] {
+    return this.services;
+  }
+
+  getMeta(): any {
+    return this.meta;
+  }
+}

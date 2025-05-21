@@ -37,7 +37,7 @@ export class SettingsService {
         expires: data.expires,
       },
       create: {
-        shop: data.shop,
+        shop: this.shop,
         username: data.username,
         password: data.password,
         token: data.token,

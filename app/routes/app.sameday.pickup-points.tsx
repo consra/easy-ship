@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { json, type LoaderFunctionArgs } from "@remix-run/node";
 import { useLoaderData } from "@remix-run/react";
 import {
@@ -8,7 +8,9 @@ import {
   Badge,
   EmptyState,
   Banner,
-  DataTable
+  DataTable,
+  Layout,
+  Button
 } from "@shopify/polaris";
 import { authenticate } from "app/shopify.server";
 import { SamedayClient } from "app/lib/sameday/client";
@@ -29,6 +31,20 @@ interface PickupPoint {
   default: boolean;
 }
 
+// Add LockerPlugin type declaration
+declare global {
+  interface Window {
+    LockerPlugin: {
+      init: (config: any) => void;
+      getInstance: () => {
+        subscribe: (callback: (msg: any) => void) => void;
+        open: () => void;
+        close: () => void;
+      };
+    };
+  }
+}
+
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
   const shop = session.shop;
@@ -38,7 +54,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     const client = new SamedayClient(
       process.env.SAMEDAY_USERNAME || 'test',
       process.env.SAMEDAY_PASSWORD || 'test',
-      process.env.SAME_DAY_API_URL || 'http://localhost:5001',
+      process.env.SAME_DAY_API_URL || 'https://sameday-api.demo.zitec.com',
       'Shopify App',
       '1.0.0',
       shop
@@ -51,20 +67,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     const response = await client.getPickupPoints(pickupPointsRequest);
     
     // Transform response to our PickupPoint interface
-    const pickupPoints = response.getPickupPoints().map((point: any): PickupPoint => ({
-      id: point.id,
-      samedayId: point.samedayId,
-      name: point.name,
-      city: point.city,
-      county: point.county,
-      country: point.country,
-      address: point.address,
-      contactPerson: point.contactPerson,
-      phone: point.phone,
-      email: point.email,
-      status: point.status,
-      default: point.default
-    }));
+    const pickupPoints = response.getPickupPoints();
     
     return json({ 
       pickupPoints,
@@ -83,6 +86,64 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
 export default function SamedayPickupPoints() {
   const { pickupPoints, error } = useLoaderData<typeof loader>();
+  const [selectedLocker, setSelectedLocker] = useState<any>(null);
+
+  useEffect(() => {
+    // Add the Locker Plugin script
+    const script = document.createElement('script');
+    script.src = 'https://cdn.sameday.ro/locker-plugin/lockerpluginsdk.js';
+    script.async = true;
+    document.body.appendChild(script);
+
+    script.onload = () => {
+      try {
+        // Initialize the Locker Plugin with all required parameters
+        window.LockerPlugin.init({
+          clientId: '11d773d6-5a44-4c48-8e69-72590241bb4b',
+          countryCode: "RO",
+          langCode: "en",
+          city: "Bucuresti", // Default city
+          county: "Bucuresti", // Default county
+          theme: "light",
+          apiUsername: 'test',
+          filters: [
+            { showLockers: true },
+            { showPudos: true }
+          ],
+          initialMapCenter: "City"
+        });
+
+        const pluginInstance = window.LockerPlugin.getInstance();
+        
+        // Subscribe to locker selection
+        pluginInstance.subscribe((msg) => {
+          console.log("Selected locker:", msg);
+          setSelectedLocker(msg);
+        });
+      } catch (error) {
+        console.error('Error initializing Locker Plugin:', error);
+      }
+    };
+
+    script.onerror = (error) => {
+      console.error('Error loading Locker Plugin script:', error);
+    };
+
+    return () => {
+      if (document.body.contains(script)) {
+        document.body.removeChild(script);
+      }
+    };
+  }, []);
+
+  const handleOpenLockerMap = () => {
+    try {
+      const pluginInstance = window.LockerPlugin.getInstance();
+      pluginInstance.open();
+    } catch (error) {
+      console.error('Error opening Locker Map:', error);
+    }
+  };
 
   const getStatusBadge = (status: string): JSX.Element => {
     return status === 'active' ? (
@@ -99,7 +160,7 @@ export default function SamedayPickupPoints() {
   };
 
   // Prepare data for the table
-  const rows = pickupPoints.map((point: PickupPoint) => [
+  const rows = (pickupPoints as PickupPoint[]).map((point: PickupPoint) => [
     <Text variant="bodyMd" fontWeight="bold" as="h3">{point.name}</Text>,
     point.samedayId,
     `${point.city}, ${point.county}`,
@@ -112,46 +173,56 @@ export default function SamedayPickupPoints() {
   ]);
 
   return (
-    <Page title="Sameday Pickup Points">
+    <Page
+      title="Sameday Pickup Points"
+      primaryAction={{
+        content: 'View on Map',
+        onAction: handleOpenLockerMap
+      }}
+    >
       {error && (
         <div style={{ marginBottom: '16px' }}>
-          <Banner status="critical">
+          <Banner tone="critical">
             <p>{error}</p>
           </Banner>
         </div>
       )}
 
-      <LegacyCard>
-        {pickupPoints.length === 0 ? (
-          <EmptyState
-            heading="No pickup points found"
-            image=""
-          >
-            <p>No pickup points available.</p>
-          </EmptyState>
-        ) : (
-          <DataTable
-            columnContentTypes={[
-              'text',
-              'numeric',
-              'text',
-              'text',
-              'text',
-              'text'
-            ]}
-            headings={[
-              'Name',
-              'Sameday ID',
-              'Location',
-              'Contact Person',
-              'Phone',
-              'Status'
-            ]}
-            rows={rows}
-            footerContent={`Showing ${pickupPoints.length} pickup points`}
-          />
-        )}
-      </LegacyCard>
+      <Layout>
+        <Layout.Section>
+          <LegacyCard>
+            {pickupPoints.length === 0 ? (
+              <EmptyState
+                heading="No pickup points found"
+                image=""
+              >
+                <p>No pickup points available.</p>
+              </EmptyState>
+            ) : (
+              <DataTable
+                columnContentTypes={[
+                  'text',
+                  'numeric',
+                  'text',
+                  'text',
+                  'text',
+                  'text'
+                ]}
+                headings={[
+                  'Name',
+                  'Sameday ID',
+                  'Location',
+                  'Contact Person',
+                  'Phone',
+                  'Status'
+                ]}
+                rows={rows}
+                footerContent={`Showing ${pickupPoints.length} pickup points`}
+              />
+            )}
+          </LegacyCard>
+        </Layout.Section>
+      </Layout>
     </Page>
   );
-} 
+}
