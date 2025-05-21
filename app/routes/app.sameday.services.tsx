@@ -38,7 +38,6 @@ interface Service {
   country?: string;
   enabled?: boolean;
   productId?: string;
-  order?: number;
 }
 
 // Function to convert country code to flag emoji
@@ -76,7 +75,6 @@ export const loader = async ({ request }: ActionFunctionArgs) => {
         country: 'RO',
         enabled: dbService.enabled,
         productId: dbService.productId || undefined,
-        order: index
       }));
     } else {
       // If no services in database, fetch from API
@@ -110,8 +108,7 @@ export const loader = async ({ request }: ActionFunctionArgs) => {
         priceFree: 0,
         envMode: 'production',
         country: 'RO',
-        enabled: false,
-        order: index
+        enabled: false
       }));
       
       // Store the services in the database for future use
@@ -134,10 +131,7 @@ export const loader = async ({ request }: ActionFunctionArgs) => {
   } catch (err: any) {
     console.error('Error fetching services:', err);
   }
-  
-  // Sort services by order to maintain consistent order
-  services.sort((a, b) => (a.order || 0) - (b.order || 0));
-  
+    
   return json({ services });
 };
 

@@ -3,7 +3,7 @@
 client_id = "18861815013c105ea81bd252767d9a6e"
 name = "easy-ship"
 handle = "easy-ship-3"
-application_url = "https://relationship-arrivals-oils-proposals.trycloudflare.com"
+application_url = "https://comparison-developing-mb-magic.trycloudflare.com"
 embedded = true
 
 [build]
@@ -31,13 +31,13 @@ scopes = "read_customers,read_orders,read_themes,write_delivery_customizations,w
 
 [auth]
 redirect_urls = [
-  "https://relationship-arrivals-oils-proposals.trycloudflare.com/auth/callback",
-  "https://relationship-arrivals-oils-proposals.trycloudflare.com/auth/shopify/callback",
-  "https://relationship-arrivals-oils-proposals.trycloudflare.com/api/auth/callback"
+  "https://comparison-developing-mb-magic.trycloudflare.com/auth/callback",
+  "https://comparison-developing-mb-magic.trycloudflare.com/auth/shopify/callback",
+  "https://comparison-developing-mb-magic.trycloudflare.com/api/auth/callback"
 ]
 
 [app_proxy]
-url = "https://relationship-arrivals-oils-proposals.trycloudflare.com"
+url = "https://comparison-developing-mb-magic.trycloudflare.com"
 subpath = "easy-ship"
 prefix = "apps"
 

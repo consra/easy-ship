@@ -69,7 +69,6 @@ model SamedayService {
   priceFree   Float    @default(0)
   productId   String?
   enabled     Boolean  @default(false)
-  order       Int      @default(0)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

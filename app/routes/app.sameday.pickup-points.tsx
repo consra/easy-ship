@@ -18,17 +18,34 @@ import { SamedayGetPickupPointsRequest } from "app/lib/sameday/requests/pickup-p
 
 interface PickupPoint {
   id: number;
-  samedayId: number;
-  name: string;
-  city: string;
-  county: string;
-  country: string;
+  alias: string;
   address: string;
-  contactPerson: string;
-  phone: string;
-  email: string;
-  status: string;
-  default: boolean;
+  status: boolean;
+  defaultPickupPoint: boolean;
+  cutOff: string;
+  country: {
+    id: number;
+    name: string;
+    code: string;
+  };
+  county: {
+    id: number;
+    name: string;
+    code: string;
+  };
+  city: {
+    id: number;
+    name: string;
+    samedayDeliveryAgency: string;
+    samedayPickupAgency: string;
+    extraKM: number;
+  };
+  pickupPointContactPerson: Array<{
+    name: string;
+    phoneNumber: string;
+    email: string;
+    defaultContactPerson: boolean;
+  }>;
 }
 
 // Add LockerPlugin type declaration
@@ -161,14 +178,14 @@ export default function SamedayPickupPoints() {
 
   // Prepare data for the table
   const rows = (pickupPoints as PickupPoint[]).map((point: PickupPoint) => [
-    <Text variant="bodyMd" fontWeight="bold" as="h3">{point.name}</Text>,
-    point.samedayId,
-    `${point.city}, ${point.county}`,
-    point.contactPerson,
-    point.phone,
+    <Text variant="bodyMd" fontWeight="bold" as="h3">{point.alias}</Text>,
+    point.id,
+    `${point.city.name}, ${point.county.name}`,
+    point.pickupPointContactPerson[0]?.name || '-',
+    point.pickupPointContactPerson[0]?.phoneNumber || '-',
     <div style={{ display: 'flex', gap: '8px' }}>
-      {getStatusBadge(point.status)}
-      {getDefaultBadge(point.default)}
+      {getStatusBadge(point.status ? 'active' : 'inactive')}
+      {getDefaultBadge(point.defaultPickupPoint)}
     </div>
   ]);
 
