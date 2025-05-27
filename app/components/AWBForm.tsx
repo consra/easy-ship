@@ -2,7 +2,7 @@ import { Checkbox, Form, FormLayout, Select, TextField } from "@shopify/polaris"
 import { PackageType } from "app/lib/sameday/requests/post-awb";
 import { forwardRef, useCallback, useImperativeHandle, useState } from "react";
 
-// TODO: should be pulled from the Services API
+// TODO: get this from the DB or API
 const serviceOptions = [
   { label: "24h", value: "24h" },
   { label: "Locker Nextday", value: "locker-nextday" },
@@ -64,10 +64,9 @@ const packageTypeOptions = Object.keys(PackageType)
 export const AWBForm = forwardRef((_, ref) => {
   const [packageType, setPackageType] = useState<PackageType>(PackageType.PARCEL); // Default to PARCEL
   const [numOfPackages, setNumOfPackages] = useState(1);
-  const [parcelWeight, setParcelWeight] = useState(1);
-  const [parcelWidth, setParcelWidth] = useState(0);
-  const [parcelHeight, setParcelHeight] = useState(0);
-  const [parcelLength, setParcelLength] = useState(0);
+  const [packages, setPackages] = useState([
+    { weight: 1, width: 0, height: 0, length: 0 }
+  ]);
   const [codAmount, setCodAmount] = useState(0); // Cash on Delivery amount
   const [services, setServices] = useState("24h"); // Default to "24h" - TODO: should be pulled from the Services API & logic needs to be updated
   const [personalDelivery, setPersonalDelivery] = useState(false);
@@ -87,24 +86,40 @@ export const AWBForm = forwardRef((_, ref) => {
   });
 
   const handlePackageTypeChange = useCallback((value: string) => setPackageType(Number(value) as PackageType), []);
-  const handleNumOfPackagesChange = useCallback((value: string) => setNumOfPackages(Number(value)), []);
-  const handleParcelWeightChange = useCallback((value: string) => setParcelWeight(Number(value)), []);
-  const handleParcelWidthChange = useCallback((value: string) => setParcelWidth(Number(value)), []);
-  const handleParcelHeightChange = useCallback((value: string) => setParcelHeight(Number(value)), []);
-  const handleParcelLengthChange = useCallback((value: string) => setParcelLength(Number(value)), []);
+  const handleNumOfPackagesChange = useCallback((value: string) => {
+    const newNum = Math.max(1, Number(value));
+    setNumOfPackages(newNum);
+    setPackages((prev) => {
+      if (newNum > prev.length) {
+        return [
+          ...prev,
+          ...Array(newNum - prev.length).fill({ weight: 1, width: 0, height: 0, length: 0 }),
+        ];
+      } else {
+        return prev.slice(0, newNum);
+      }
+    });
+  }, []);
+  const handlePackageFieldChange = (index: number, field: keyof typeof packages[0], value: string) => {
+    setPackages((prev) =>
+      prev.map((pkg, i) =>
+        i === index ? { ...pkg, [field]: Number(value) } : pkg
+      )
+    );
+  };
   const handleCodAmountChange = useCallback((value: string) => setCodAmount(Number(value)), []);
   const handleServicesChange = useCallback((value: string) => setServices(value), []);
   const handleInsuredValueChange = useCallback((value: string) => setInsuredValue(Number(value)), []);
   const handleClientReferenceChange = useCallback((value: string) => setClientReference(Number(value)), []);
   const handleObservationChange = useCallback((value: string) => setObservation(value), []);
-  
+
   const validateForm = () => {
     const newErrors = {
       numOfPackages: numOfPackages <= 0,
-      parcelWeight: parcelWeight <= 0,
-      parcelWidth: parcelWidth <= 0,
-      parcelHeight: parcelHeight <= 0,
-      parcelLength: parcelLength <= 0,
+      parcelWeight: packages.some((p) => p.weight <= 0),
+      parcelWidth: packages.some((p) => p.width <= 0),
+      parcelHeight: packages.some((p) => p.height <= 0),
+      parcelLength: packages.some((p) => p.length <= 0),
       county: !county,
       city: !city,
     };
@@ -116,10 +131,7 @@ export const AWBForm = forwardRef((_, ref) => {
     getFormData: () => ({
       packageType,
       numOfPackages,
-      parcelWeight,
-      parcelWidth,
-      parcelHeight,
-      parcelLength,
+      packages,
       codAmount,
       services,
       personalDelivery,
@@ -156,45 +168,46 @@ export const AWBForm = forwardRef((_, ref) => {
           requiredIndicator
           error={errors.numOfPackages ? "Number of packages must be greater than 0." : undefined}
         />
-
-        <FormLayout.Group>
-          <TextField
-            label="Weight (kg)"
-            type="number"
-            value={parcelWeight.toString()}
-            onChange={handleParcelWeightChange}
-            autoComplete="off"
-            requiredIndicator
-            error={errors.parcelWeight ? "Required" : undefined}
-          />
-          <TextField
-            label="Width (cm)"
-            type="number"
-            value={parcelWidth.toString()}
-            onChange={handleParcelWidthChange}
-            autoComplete="off"
-            requiredIndicator
-            error={errors.parcelWidth ? "Required" : undefined}
-          />
-          <TextField
-            label="Height (cm)"
-            type="number"
-            value={parcelHeight.toString()}
-            onChange={handleParcelHeightChange}
-            autoComplete="off"
-            requiredIndicator
-            error={errors.parcelHeight ? "Required" : undefined}
-          />
-          <TextField
-            label="Length (cm)"
-            type="number"
-            value={parcelLength.toString()}
-            onChange={handleParcelLengthChange}
-            autoComplete="off"
-            requiredIndicator
-            error={errors.parcelLength ? "Required" : undefined}
-          />
-        </FormLayout.Group>
+        {packages.map((pkg, idx) => (
+          <FormLayout.Group condensed key={idx}>
+            <TextField
+              label={`Weight (kg)${packages.length > 1 ? ` #${idx + 1}` : ""}`}
+              type="number"
+              value={pkg.weight.toString()}
+              onChange={(value) => handlePackageFieldChange(idx, "weight", value)}
+              autoComplete="off"
+              requiredIndicator
+              error={errors.parcelWeight && pkg.weight <= 0 ? "Required" : undefined}
+            />
+            <TextField
+              label={`Width (cm)${packages.length > 1 ? ` #${idx + 1}` : ""}`}
+              type="number"
+              value={pkg.width.toString()}
+              onChange={(value) => handlePackageFieldChange(idx, "width", value)}
+              autoComplete="off"
+              requiredIndicator
+              error={errors.parcelWidth && pkg.width <= 0 ? "Required" : undefined}
+            />
+            <TextField
+              label={`Height (cm)${packages.length > 1 ? ` #${idx + 1}` : ""}`}
+              type="number"
+              value={pkg.height.toString()}
+              onChange={(value) => handlePackageFieldChange(idx, "height", value)}
+              autoComplete="off"
+              requiredIndicator
+              error={errors.parcelHeight && pkg.height <= 0 ? "Required" : undefined}
+            />
+            <TextField
+              label={`Length (cm)${packages.length > 1 ? ` #${idx + 1}` : ""}`}
+              type="number"
+              value={pkg.length.toString()}
+              onChange={(value) => handlePackageFieldChange(idx, "length", value)}
+              autoComplete="off"
+              requiredIndicator
+              error={errors.parcelLength && pkg.length <= 0 ? "Required" : undefined}
+            />
+          </FormLayout.Group>
+        ))}
 
         <FormLayout.Group>
           <Select
