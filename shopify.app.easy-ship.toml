@@ -3,11 +3,12 @@
 client_id = "18861815013c105ea81bd252767d9a6e"
 name = "easy-ship"
 handle = "easy-ship-3"
-application_url = "https://comparison-developing-mb-magic.trycloudflare.com"
+application_url = "https://governments-eligibility-colours-states.trycloudflare.com"
 embedded = true
 
 [build]
 automatically_update_urls_on_dev = true
+include_config_on_deploy = true
 
 [webhooks]
 api_version = "2025-04"
@@ -27,17 +28,17 @@ api_version = "2025-04"
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "read_customers,read_orders,read_themes,write_delivery_customizations,write_products"
+scopes = "read_customers,read_orders,read_themes,write_delivery_customizations,write_products,read_locations"
 
 [auth]
 redirect_urls = [
-  "https://comparison-developing-mb-magic.trycloudflare.com/auth/callback",
-  "https://comparison-developing-mb-magic.trycloudflare.com/auth/shopify/callback",
-  "https://comparison-developing-mb-magic.trycloudflare.com/api/auth/callback"
+  "https://governments-eligibility-colours-states.trycloudflare.com/auth/callback",
+  "https://governments-eligibility-colours-states.trycloudflare.com/auth/shopify/callback",
+  "https://governments-eligibility-colours-states.trycloudflare.com/api/auth/callback"
 ]
 
 [app_proxy]
-url = "https://comparison-developing-mb-magic.trycloudflare.com"
+url = "https://governments-eligibility-colours-states.trycloudflare.com"
 subpath = "easy-ship"
 prefix = "apps"
 

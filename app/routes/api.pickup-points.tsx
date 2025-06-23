@@ -1,7 +1,6 @@
 import { json, type LoaderFunctionArgs } from "@remix-run/node";
-import { SamedayClient } from "app/lib/sameday/client";
 import { SamedayGetPickupPointsRequest } from "app/lib/sameday/requests/pickup-points";
-import { SettingsService } from "app/service/settings.service";
+import { createSamedayClient } from "app/service/client.service";
 
 // CORS headers configuration
 const corsHeaders = {
@@ -40,33 +39,9 @@ const validateShop = (shop: string | null): string | null => {
   return null;
 };
 
-// Get Sameday settings
-const getSamedaySettings = async (shop: string) => {
-  const settingsService = new SettingsService(shop);
-  const settings = await settingsService.getSettings();
-  
-  if (!settings) {
-    throw new Error("Sameday API settings not found. Please configure the API in the app settings.");
-  }
-  
-  return settings;
-};
-
-// Create Sameday client
-const createSamedayClient = (settings: any, shop: string) => {
-  return new SamedayClient(
-    settings.username,
-    settings.password,
-    process.env.SAME_DAY_API_URL || 'https://sameday-api.demo.zitec.com',
-    'Shopify App',
-    '1.0.0',
-    shop
-  );
-};
-
 // Filter active pickup points
 const filterActivePickupPoints = (points: any[]) => {
-  return points.filter((point: any) => point.status === 'active');
+  return points.filter((point: any) => point.status === true);
 };
 
 // Main loader function
@@ -74,6 +49,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   try {
     // Get and validate shop parameter
     const url = new URL(request.url);
+
     const shop = url.searchParams.get('shop');
     const shopError = validateShop(shop);
     
@@ -81,18 +57,16 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       return createErrorResponse(shopError);
     }
     
-    // Get Sameday settings
-    const settings = await getSamedaySettings(shop!);
-    
     // Create Sameday client
-    const client = createSamedayClient(settings, shop!);
+    const client = await createSamedayClient(shop!);
     
     // Create and send request for pickup points
     const pickupPointsRequest = new SamedayGetPickupPointsRequest();
     const response = await client.getPickupPoints(pickupPointsRequest);
-    
+
     // Filter pickup points
     const pickupPoints = response.getPickupPoints();
+
     const activePickupPoints = filterActivePickupPoints(pickupPoints);
     
     // Return success response

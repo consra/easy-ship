@@ -17,19 +17,19 @@ import {
 } from "@shopify/polaris";
 import { authenticate } from "../shopify.server";
 import { prisma } from "../db.server";
-import { SamedayClient } from "app/lib/sameday/client";
+import { createSamedayClient } from "app/service/client.service";
 import { SamedayGetServicesRequest } from "app/lib/sameday/requests/services";
 
 interface Service {
   id: number;
   name: string;
   serviceCode: string;
-  // deliveryType: {
-  //   id: number;
-  //   name: string;
-  // };
-  // defaultServices: boolean;
-  // serviceOptionalTaxes: any[];
+  deliveryType: {
+    id: number;
+    name: string;
+  };
+  defaultServices: boolean;
+  serviceOptionalTaxes: any[];
   // Additional fields for UI
   description?: string;
   price?: number;
@@ -42,6 +42,8 @@ interface Service {
 
 // Function to convert country code to flag emoji
 const getCountryFlag = (countryCode: string) => {
+  console.log('countryCode', countryCode);
+
   if (!countryCode) return '';
   const codePoints = countryCode
     .toUpperCase()
@@ -71,6 +73,9 @@ export const loader = async ({ request }: ActionFunctionArgs) => {
         description: dbService.description,
         price: dbService.price,
         priceFree: dbService.priceFree,
+        defaultServices: dbService.defaultServices,
+        deliveryType: typeof dbService.deliveryType === 'string' ? JSON.parse(dbService.deliveryType) : dbService.deliveryType || { id: 0, name: '' },
+        serviceOptionalTaxes: Array.isArray(dbService.serviceOptionalTaxes) ? dbService.serviceOptionalTaxes : [],
         envMode: 'production',
         country: 'RO',
         enabled: dbService.enabled,
@@ -79,14 +84,7 @@ export const loader = async ({ request }: ActionFunctionArgs) => {
     } else {
       // If no services in database, fetch from API
       // Create Sameday client
-      const client = new SamedayClient(
-        process.env.SAMEDAY_USERNAME || 'test',
-        process.env.SAMEDAY_PASSWORD || 'test',
-        process.env.SAME_DAY_API_URL || 'https://sameday-api.demo.zitec.com',
-        'Shopify App',
-        '1.0.0',
-        shop
-      );
+      const client = await createSamedayClient(shop!);
       
       // Create request for services
       const servicesRequest = new SamedayGetServicesRequest();
@@ -119,6 +117,9 @@ export const loader = async ({ request }: ActionFunctionArgs) => {
             shop: shop,
             name: service.name,
             code: service.serviceCode,
+            defaultServices: service.defaultServices,
+            deliveryType: service.deliveryType,
+            serviceOptionalTaxes: service.serviceOptionalTaxes,
             description: service.description || '',
             price: service.price || 0,
             priceFree: service.priceFree || 0,
@@ -474,8 +475,8 @@ export default function SamedayServices() {
           {service.enabled ? "Active" : "Inactive"}
         </Badge>
       </div>
-      <span style={{ fontSize: '1.2em' }}>{getCountryFlag(service.country || 'RO')}</span>
     </div>,
+    <span style={{ fontSize: '1.2em' }}>{getCountryFlag(service.country || 'RO')}</span>,
     <InlineStack gap="200">
       <Button onClick={() => handleEdit(service)} size="slim">
         Edit
@@ -524,6 +525,7 @@ export default function SamedayServices() {
                 'text',
                 'text',
                 'text',
+                'text',
                 'text'
               ]}
               headings={[
@@ -532,9 +534,11 @@ export default function SamedayServices() {
                 'Price',
                 'Free Shipping',
                 'Status',
+                'Country',
                 'Actions'
               ]}
               rows={rows}
+              verticalAlign='middle'
             />
           </Card>
         </Layout.Section>

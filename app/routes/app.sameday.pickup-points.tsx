@@ -10,10 +10,12 @@ import {
   Banner,
   DataTable,
   Layout,
-  Button
+  Button,
+  Select,
+  Modal
 } from "@shopify/polaris";
 import { authenticate } from "app/shopify.server";
-import { SamedayClient } from "app/lib/sameday/client";
+import { createSamedayClient } from "app/service/client.service";
 import { SamedayGetPickupPointsRequest } from "app/lib/sameday/requests/pickup-points";
 
 interface PickupPoint {
@@ -46,6 +48,7 @@ interface PickupPoint {
     email: string;
     defaultContactPerson: boolean;
   }>;
+  shopifyLocationId?: string;
 }
 
 // Add LockerPlugin type declaration
@@ -68,14 +71,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   
   try {
     // Create Sameday client
-    const client = new SamedayClient(
-      process.env.SAMEDAY_USERNAME || 'test',
-      process.env.SAMEDAY_PASSWORD || 'test',
-      process.env.SAME_DAY_API_URL || 'https://sameday-api.demo.zitec.com',
-      'Shopify App',
-      '1.0.0',
-      shop
-    );
+    const client = await createSamedayClient(shop!);
     
     // Create request for pickup points
     const pickupPointsRequest = new SamedayGetPickupPointsRequest();
@@ -104,6 +100,60 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 export default function SamedayPickupPoints() {
   const { pickupPoints, error } = useLoaderData<typeof loader>();
   const [selectedLocker, setSelectedLocker] = useState<any>(null);
+  const [editingPoint, setEditingPoint] = useState<PickupPoint | null>(null);
+  const [shopifyLocations, setShopifyLocations] = useState<Array<{id: string, name: string}>>([]);
+  const [selectedLocation, setSelectedLocation] = useState<string>('');
+
+  useEffect(() => {
+    // Fetch Shopify locations
+    const fetchLocations = async () => {
+      try {
+        const response = await fetch('/api/shopify/locations');
+        const data = await response.json();
+        setShopifyLocations(data.locations || []);
+      } catch (error) {
+        console.error('Error fetching Shopify locations:', error);
+      }
+    };
+
+    fetchLocations();
+  }, []);
+
+  const handleEditClick = (point: PickupPoint) => {
+    setEditingPoint(point);
+    setSelectedLocation(point.shopifyLocationId || '');
+  };
+
+  const handleLocationChange = (value: string) => {
+    setSelectedLocation(value);
+  };
+
+  const handleSaveLocation = async () => {
+    if (!editingPoint || !selectedLocation) return;
+
+    try {
+      const response = await fetch('/api/shopify/update-location', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          pickupPointId: editingPoint.id,
+          shopifyLocationId: selectedLocation,
+        }),
+      });
+
+      if (response.ok) {
+        // Refresh the page to show updated data
+        window.location.reload();
+      }
+    } catch (error) {
+      console.error('Error updating location:', error);
+    }
+
+    setEditingPoint(null);
+    setSelectedLocation('');
+  };
 
   useEffect(() => {
     // Add the Locker Plugin script
@@ -116,13 +166,13 @@ export default function SamedayPickupPoints() {
       try {
         // Initialize the Locker Plugin with all required parameters
         window.LockerPlugin.init({
-          clientId: '11d773d6-5a44-4c48-8e69-72590241bb4b',
+          clientId: 'b8cb2ee3-41b9-4c3d-aafe-1527b453d65e',
           countryCode: "RO",
           langCode: "en",
           city: "Bucuresti", // Default city
           county: "Bucuresti", // Default county
           theme: "light",
-          apiUsername: 'test',
+          apiUsername: '',
           filters: [
             { showLockers: true },
             { showPudos: true }
@@ -176,17 +226,44 @@ export default function SamedayPickupPoints() {
     ) : null;
   };
 
+  // Function to convert country code to flag emoji
+  const getCountryFlag = (countryCode: string) => {
+    console.log('countryCode', countryCode);
+
+    if (!countryCode) return '';
+    const codePoints = countryCode
+      .toUpperCase()
+      .split('')
+      .map(char => 127397 + char.charCodeAt(0));
+    return String.fromCodePoint(...codePoints);
+  };
+
   // Prepare data for the table
   const rows = (pickupPoints as PickupPoint[]).map((point: PickupPoint) => [
-    <Text variant="bodyMd" fontWeight="bold" as="h3">{point.alias}</Text>,
-    point.id,
-    `${point.city.name}, ${point.county.name}`,
-    point.pickupPointContactPerson[0]?.name || '-',
-    point.pickupPointContactPerson[0]?.phoneNumber || '-',
-    <div style={{ display: 'flex', gap: '8px' }}>
+    <div style={{ maxWidth: '50px' }}>
+      {point.id}
+    </div>,
+    <div style={{ maxWidth: '200px', wordBreak: 'break-word', whiteSpace: 'pre-line' }}>
+      <Text variant="bodyMd" fontWeight="bold" as="p">{point.alias}</Text>
+    </div>,
+    <div style={{ maxWidth: '200px', wordBreak: 'break-word', whiteSpace: 'pre-line' }}>
+      <Text as="p">{`${point.city.name}, ${point.county.name}`}</Text>
+    </div>,
+    <span style={{ fontSize: '1.2em' }}>{getCountryFlag(point.country.code)}</span>,
+    <div style={{ maxWidth: '300px', wordBreak: 'break-word', whiteSpace: 'pre-line' }}>
+      <Text as="p">{point.address}</Text>
+    </div>,
+    <div style={{ maxWidth: '300px', wordBreak: 'break-word', whiteSpace: 'pre-line' }}>
+      <Text as="p">{point.pickupPointContactPerson[0]?.name || '-'}</Text>
+    </div>,
+    <div style={{ maxWidth: '300px', wordBreak: 'break-word', whiteSpace: 'pre-line' }}>
+      <Text as="p">{`${point.alias} (${point.address})`}</Text>
+    </div>,
+    <div style={{ display: 'flex', gap: '4px' }}>
       {getStatusBadge(point.status ? 'active' : 'inactive')}
       {getDefaultBadge(point.defaultPickupPoint)}
-    </div>
+    </div>,
+    <Button onClick={() => handleEditClick(point)}>Edit</Button>
   ]);
 
   return (
@@ -207,39 +284,75 @@ export default function SamedayPickupPoints() {
 
       <Layout>
         <Layout.Section>
-          <LegacyCard>
-            {pickupPoints.length === 0 ? (
-              <EmptyState
-                heading="No pickup points found"
-                image=""
-              >
-                <p>No pickup points available.</p>
-              </EmptyState>
-            ) : (
-              <DataTable
-                columnContentTypes={[
-                  'text',
-                  'numeric',
-                  'text',
-                  'text',
-                  'text',
-                  'text'
-                ]}
-                headings={[
-                  'Name',
-                  'Sameday ID',
-                  'Location',
-                  'Contact Person',
-                  'Phone',
-                  'Status'
-                ]}
-                rows={rows}
-                footerContent={`Showing ${pickupPoints.length} pickup points`}
-              />
-            )}
-          </LegacyCard>
+          <div style={{ width: '100%' }}>
+            <LegacyCard>
+              {pickupPoints.length === 0 ? (
+                <EmptyState
+                  heading="No pickup points found"
+                  image=""
+                >
+                  <p>No pickup points available.</p>
+                </EmptyState>
+              ) : (
+                <DataTable
+                  columnContentTypes={[
+                    'numeric',
+                    'text',
+                    'text',
+                    'text',
+                    'text',
+                    'text',
+                    'text',
+                    'text',
+                    'text'
+                  ]}
+                  headings={[
+                    'Sameday ID',
+                    'Name', 
+                    'Location',
+                    'Country',
+                    'Address',
+                    'Contact Person',
+                    'Shopify Location',
+                    'Status',
+                    'Actions'
+                  ]}
+                  rows={rows}
+                  footerContent={`Showing ${pickupPoints.length} pickup points`}
+                />
+              )}
+            </LegacyCard>
+          </div>
         </Layout.Section>
       </Layout>
+
+      <Modal
+        open={!!editingPoint}
+        onClose={() => setEditingPoint(null)}
+        title="Edit Shopify Location"
+        primaryAction={{
+          content: 'Save',
+          onAction: handleSaveLocation,
+        }}
+        secondaryActions={[
+          {
+            content: 'Cancel',
+            onAction: () => setEditingPoint(null),
+          },
+        ]}
+      >
+        <Modal.Section>
+          <Select
+            label="Select Shopify Location"
+            options={shopifyLocations.map(loc => ({
+              label: loc.name,
+              value: loc.id
+            }))}
+            onChange={handleLocationChange}
+            value={selectedLocation}
+          />
+        </Modal.Section>
+      </Modal>
     </Page>
   );
 }

@@ -22,42 +22,183 @@ function initCartPicker() {
   const boxLocationsContainer = document.querySelector('.box-locations-container');
   const boxLocationsSearch = document.querySelector('.box-locations-search');
   const boxLocationsList = document.querySelector('.box-locations-list');
-  const servicesContainer = document.querySelector('.services-container');
   
   if (!pickerContainer || !hiddenInput || !errorMessage || !deliveryOptions.length) return;
   
   positionPickerInCart(pickerContainer);
   
   fetchPickupPoints(boxLocationsList, boxLocationsContainer, errorMessage);
-  fetchShippingServices();
-  loadExistingSelection(hiddenInput, deliveryOptions, boxLocationsContainer, servicesContainer);
+  //fetchShippingServices();
+  loadExistingSelection(hiddenInput, deliveryOptions, boxLocationsContainer);
   
   deliveryOptions.forEach(option => {
+    console.log('Setting up click handler for option:', option);
     option.addEventListener('click', function() {
-
+      console.log('Delivery option clicked:', this);
+      console.log('Selected value:', this.getAttribute('data-option'));
+      
       deliveryOptions.forEach(opt => opt.classList.remove('selected'));
       
       this.classList.add('selected');
       
       const selectedValue = this.getAttribute('data-option');
+      console.log('Processing selected value:', selectedValue);
       
       if (selectedValue === 'box') {
+        console.log('Box option selected');
         boxLocationsContainer.classList.add('active');
-        servicesContainer.classList.remove('active');
         hiddenInput.value = 'box';
         errorMessage.classList.remove('hidden');
         errorMessage.textContent = 'Please select a box location before proceeding to checkout';
+
+        // Add View Map button if it doesn't exist
+        const existingButton = document.querySelector('.view-map-button');
+        console.log('Existing button check:', existingButton);
+        
+        if (!existingButton) {
+          console.log('Creating new view map button');
+          const viewMapButton = document.createElement('button');
+          viewMapButton.className = 'view-map-button';
+          viewMapButton.textContent = 'View Map';
+          viewMapButton.style.cssText = `
+            display: block;
+            width: 100%;
+            margin: 10px 0;
+            padding: 8px 16px;
+            background-color: #008060;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+          `;
+          
+          viewMapButton.addEventListener('click', function() {
+            console.log('View map button clicked');
+            try {
+              if (window.LockerPlugin) {
+                const pluginInstance = window.LockerPlugin.getInstance();
+                if (pluginInstance) {
+                  pluginInstance.open();
+                }
+              } else {
+                console.log('Initializing Locker Plugin');
+                // Create a new script element
+                const script = document.createElement('script');
+                script.src = 'https://cdn.sameday.ro/locker-plugin/lockerpluginsdk.js';
+                script.async = true;
+                script.crossOrigin = 'anonymous';
+                
+                // Add error handling
+                script.onerror = (error) => {
+                  console.error('Error loading Locker Plugin script:', error);
+                  errorMessage.classList.remove('hidden');
+                  errorMessage.textContent = 'Unable to load the map. Please try again later.';
+                };
+
+                // Add load handling
+                script.onload = () => {
+                  try {
+                    if (window.LockerPlugin) {
+                      window.LockerPlugin.init({
+                        clientId: 'b8cb2ee3-41b9-4c3d-aafe-1527b453d65e',
+                        countryCode: "RO",
+                        langCode: "en",
+                        city: "Bucuresti",
+                        county: "Bucuresti",
+                        theme: "light",
+                        apiUsername: '',
+                        filters: [
+                          { showLockers: true },
+                          { showPudos: true }
+                        ],
+                        initialMapCenter: "City"
+                      });
+
+                      const pluginInstance = window.LockerPlugin.getInstance();
+                      pluginInstance.open();
+
+                      // Subscribe to locker selection
+                      pluginInstance.subscribe((msg) => {
+                        console.log('Locker selection message:', msg);
+                        if (msg && msg.locker) {
+                          // Find the location item in the list
+                          const locationItem = document.querySelector(`.box-location-item[data-location-id="${msg.locker.id}"]`);
+                          if (locationItem) {
+                            // Remove selected class from all items
+                            document.querySelectorAll('.box-location-item').forEach(item => {
+                              item.classList.remove('selected');
+                            });
+                            
+                            // Add selected class to the chosen item
+                            locationItem.classList.add('selected');
+                            
+                            // Update the hidden input value
+                            const selectedValue = `box:${msg.locker.id}`;
+                            saveSelection(selectedValue);
+                            
+                            // Hide the error message
+                            if (errorMessage) {
+                              errorMessage.classList.add('hidden');
+                            }
+                            
+                            // Close the map popup
+                            pluginInstance.close();
+                          }
+                        }
+                      });
+                    }
+                  } catch (error) {
+                    console.error('Error initializing Locker Plugin:', error);
+                    errorMessage.classList.remove('hidden');
+                    errorMessage.textContent = 'Error initializing the map. Please try again later.';
+                  }
+                };
+
+                // Append the script to the document
+                document.head.appendChild(script);
+              }
+            } catch (error) {
+              console.error('Error opening map:', error);
+              errorMessage.classList.remove('hidden');
+              errorMessage.textContent = 'Error opening the map. Please try again later.';
+            }
+          });
+
+          // Try to insert the button in multiple possible locations
+          const searchContainer = document.querySelector('.box-locations-search');
+          const boxLocationsList = document.querySelector('.box-locations-list');
+          
+          console.log('Search container:', searchContainer);
+          console.log('Box locations list:', boxLocationsList);
+          console.log('Box locations container:', boxLocationsContainer);
+          
+          if (searchContainer && searchContainer.parentNode) {
+            // Insert after search
+            searchContainer.parentNode.insertBefore(viewMapButton, searchContainer.nextSibling);
+            console.log('Button inserted after search');
+          } else if (boxLocationsList && boxLocationsList.parentNode) {
+            // Insert before list
+            boxLocationsList.parentNode.insertBefore(viewMapButton, boxLocationsList);
+            console.log('Button inserted before list');
+          } else if (boxLocationsContainer) {
+            // Insert at the beginning of container
+            boxLocationsContainer.insertBefore(viewMapButton, boxLocationsContainer.firstChild);
+            console.log('Button inserted at container start');
+          } else {
+            console.error('Could not find a suitable location to insert the button');
+          }
+        }
       } 
       else if (selectedValue === 'shipping') {
         boxLocationsContainer.classList.remove('active');
-        servicesContainer.classList.add('active');
         hiddenInput.value = 'shipping';
         errorMessage.classList.remove('hidden');
-        errorMessage.textContent = 'Please select a shipping service before proceeding to checkout';
+        //errorMessage.textContent = 'Please select a shipping service before proceeding to checkout';
       }
       else {
         boxLocationsContainer.classList.remove('active');
-        servicesContainer.classList.remove('active');
         hiddenInput.value = selectedValue;
         saveSelection(selectedValue);
         errorMessage.classList.add('hidden');
@@ -149,62 +290,62 @@ function addLocationItem(boxLocationsList, id, name, address, errorMessage) {
   boxLocationsList.appendChild(locationItem);
 }
 
-function fetchShippingServices() {
-  const servicesContainer = document.querySelector('.services-container');
-  if (!servicesContainer) return;
+// function fetchShippingServices() {
+//   const servicesContainer = document.querySelector('.services-container');
+//   if (!servicesContainer) return;
   
-  const shopDomain = window.location.hostname;
+//   const shopDomain = window.location.hostname;
   
-  fetch(`/apps/easy-ship/api/services?shop=${shopDomain}`)
-    .then(response => response.json())
-    .then(data => {
-      if (data.services && data.services.length > 0) {
-        servicesContainer.innerHTML = '<h3>Select Shipping Service</h3>';
+//   fetch(`/apps/easy-ship/api/services?shop=${shopDomain}`)
+//     .then(response => response.json())
+//     .then(data => {
+//       if (data.services && data.services.length > 0) {
+//         servicesContainer.innerHTML = '<h3>Select Shipping Service</h3>';
         
-        const serviceList = document.createElement('div');
-        serviceList.className = 'service-list';
-        servicesContainer.appendChild(serviceList);
+//         const serviceList = document.createElement('div');
+//         serviceList.className = 'service-list';
+//         servicesContainer.appendChild(serviceList);
         
-        data.services.forEach(service => {
-          const serviceItem = document.createElement('div');
-          serviceItem.className = 'service-item';
-          serviceItem.setAttribute('data-service-id', service.samedayId);
-          serviceItem.setAttribute('data-product-id', service.productId);
+//         data.services.forEach(service => {
+//           const serviceItem = document.createElement('div');
+//           serviceItem.className = 'service-item';
+//           serviceItem.setAttribute('data-service-id', service.samedayId);
+//           serviceItem.setAttribute('data-product-id', service.productId);
           
-          serviceItem.innerHTML = `
-            <div class="service-details">
-              <div class="service-name">${service.name}</div>
-              <div class="service-description">${service.description}</div>
-              <div class="service-price">${service.price} RON</div>
-            </div>
-          `;
+//           serviceItem.innerHTML = `
+//             <div class="service-details">
+//               <div class="service-name">${service.name}</div>
+//               <div class="service-description">${service.description}</div>
+//               <div class="service-price">${service.price} RON</div>
+//             </div>
+//           `;
           
-          serviceItem.addEventListener('click', function() {
+//           serviceItem.addEventListener('click', function() {
 
-            document.querySelectorAll('.service-item').forEach(item => {
-              item.classList.remove('selected');
-            });
-            this.classList.add('selected');
-            const selectedValue = `service:${service.samedayId}`;
-            saveSelection(selectedValue);
-            addServiceToCart(service.productId);
-            const errorMessage = document.querySelector('.app-picker-error');
-            if (errorMessage) {
-              errorMessage.classList.add('hidden');
-            }
-          });
+//             document.querySelectorAll('.service-item').forEach(item => {
+//               item.classList.remove('selected');
+//             });
+//             this.classList.add('selected');
+//             const selectedValue = `service:${service.samedayId}`;
+//             saveSelection(selectedValue);
+//             addServiceToCart(service.productId);
+//             const errorMessage = document.querySelector('.app-picker-error');
+//             if (errorMessage) {
+//               errorMessage.classList.add('hidden');
+//             }
+//           });
           
-          serviceList.appendChild(serviceItem);
-        });
-      } else {
-        servicesContainer.innerHTML = '<p>No shipping services available</p>';
-      }
-    })
-    .catch(error => {
-      console.error('Error fetching shipping services:', error);
-      servicesContainer.innerHTML = '<p>Error loading shipping services</p>';
-    });
-}
+//           serviceList.appendChild(serviceItem);
+//         });
+//       } else {
+//         servicesContainer.innerHTML = '<p>No shipping services available</p>';
+//       }
+//     })
+//     .catch(error => {
+//       console.error('Error fetching shipping services:', error);
+//       servicesContainer.innerHTML = '<p>Error loading shipping services</p>';
+//     });
+// }
 
 // Add service product to cart
 function addServiceToCart(productId) {
@@ -315,29 +456,20 @@ function setupCheckoutInterception(hiddenInput, errorMessage, pickerContainer) {
       
       // Check if box option is selected but no specific location is chosen
       if (hiddenInput.value === 'box') {
-        e.preventDefault();
-        errorMessage.classList.remove('hidden');
-        errorMessage.textContent = 'Please select a box location before proceeding to checkout';
-        pickerContainer.scrollIntoView({ behavior: 'smooth' });
-        
-        // Make sure the box locations container is visible
-        const boxLocationsContainer = document.querySelector('.box-locations-container');
-        if (boxLocationsContainer) {
-          boxLocationsContainer.classList.add('active');
-        }
-      }
-      
-      // Check if shipping option is selected but no service is chosen
-      if (hiddenInput.value === 'shipping') {
-        e.preventDefault();
-        errorMessage.classList.remove('hidden');
-        errorMessage.textContent = 'Please select a shipping service before proceeding to checkout';
-        pickerContainer.scrollIntoView({ behavior: 'smooth' });
-        
-        // Make sure the services container is visible
-        const servicesContainer = document.querySelector('.services-container');
-        if (servicesContainer) {
-          servicesContainer.classList.add('active');
+        const selectedLocation = document.querySelector('.box-location-item.selected');
+        if (!selectedLocation) {
+          e.preventDefault();
+          errorMessage.classList.remove('hidden');
+          errorMessage.textContent = 'Please select a box location before proceeding to checkout';
+          pickerContainer.scrollIntoView({ behavior: 'smooth' });
+          
+          // Make sure the box locations container is visible
+          const boxLocationsContainer = document.querySelector('.box-locations-container');
+          if (boxLocationsContainer) {
+            boxLocationsContainer.classList.add('active');
+          }
+        } else {
+          errorMessage.classList.add('hidden');
         }
       }
     });

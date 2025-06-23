@@ -59,18 +59,21 @@ model OrderAwb {
 }
 
 model SamedayService {
-  id          String   @id @default(uuid())
-  shop        String
-  samedayId   String
-  code        String
-  name        String
-  description String
-  price       Float
-  priceFree   Float    @default(0)
-  productId   String?
-  enabled     Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id                   String   @id @default(uuid())
+  shop                 String
+  samedayId            String
+  code                 String
+  name                 String
+  description          String
+  price                Float
+  priceFree            Float    @default(0)
+  productId            String?
+  enabled              Boolean  @default(false)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  deliveryType         Json?    // Stores the delivery type object {id: number, name: string}
+  defaultServices      Boolean  @default(false)
+  serviceOptionalTaxes Json?   // Stores the array of optional taxes
 
   @@unique([code, shop], name: "code_shop")
   @@index([shop, enabled])

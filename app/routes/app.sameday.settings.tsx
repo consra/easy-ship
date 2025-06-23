@@ -1,4 +1,4 @@
-import { json, type ActionFunctionArgs, type LoaderFunctionArgs } from "@remix-run/node";
+import { type ActionFunctionArgs, type LoaderFunctionArgs } from "@remix-run/node";
 import { Form, useActionData, useLoaderData, useSubmit } from "@remix-run/react";
 import {
   Banner,
@@ -75,7 +75,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   }
 
   try {
-    // Test connection to Sameday API
+    // Create Sameday client
     const client = new SamedayClient(
       username,
       password,
