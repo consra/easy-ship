@@ -3,7 +3,7 @@
 client_id = "18861815013c105ea81bd252767d9a6e"
 name = "easy-ship"
 handle = "easy-ship-3"
-application_url = "https://governments-eligibility-colours-states.trycloudflare.com"
+application_url = "https://cottage-freely-banner-solomon.trycloudflare.com"
 embedded = true
 
 [build]
@@ -15,7 +15,7 @@ api_version = "2025-04"
 
   [[webhooks.subscriptions]]
   topics = [ "orders/create" ]
-  uri = "/webhooks/orders"
+  uri = "https://steady-speech-collectible-fatty.trycloudflare.com/webhooks/orders"
   compliance_topics = [ "customers/data_request", "customers/redact", "shop/redact" ]
 
   [[webhooks.subscriptions]]
@@ -32,13 +32,13 @@ scopes = "read_customers,read_orders,read_themes,write_delivery_customizations,w
 
 [auth]
 redirect_urls = [
-  "https://governments-eligibility-colours-states.trycloudflare.com/auth/callback",
-  "https://governments-eligibility-colours-states.trycloudflare.com/auth/shopify/callback",
-  "https://governments-eligibility-colours-states.trycloudflare.com/api/auth/callback"
+  "https://cottage-freely-banner-solomon.trycloudflare.com/auth/callback",
+  "https://cottage-freely-banner-solomon.trycloudflare.com/auth/shopify/callback",
+  "https://cottage-freely-banner-solomon.trycloudflare.com/api/auth/callback"
 ]
 
 [app_proxy]
-url = "https://governments-eligibility-colours-states.trycloudflare.com"
+url = "https://cottage-freely-banner-solomon.trycloudflare.com"
 subpath = "easy-ship"
 prefix = "apps"
 

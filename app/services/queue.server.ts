@@ -14,6 +14,10 @@ const formatAddress = (address: any) => {
   if (!address) return 'No address available.';
 
   const parts = [
+    address.name,
+    address.address1,
+    address.zip,
+    address.city,
     address.province,
     address.country,
     address.country_code ? `(${address.country_code})` : null
@@ -66,7 +70,7 @@ export const startQueue = async () => {
             totalPrice: order.total_price,
             totalWeight: `${order.total_weight}`,
             customerName: `${order.customer.id}`,
-            customerAddress: formatAddress(order.customer.default_address),
+            customerAddress: formatAddress(order.billing_address),
             isFulfilled: order.fulfillment_status ?? false,
             financialStatus: order.financial_status,
             awbNumber: '',

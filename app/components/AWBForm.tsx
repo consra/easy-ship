@@ -1,6 +1,6 @@
 import { Checkbox, Form, FormLayout, Select, TextField } from "@shopify/polaris";
-import { PackageType } from "app/lib/sameday/requests/post-awb";
-import { forwardRef, useCallback, useImperativeHandle, useState } from "react";
+import { PackageType, AwbPaymentType } from "app/lib/sameday/requests/post-awb";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useState } from "react";
 
 // TODO: get this from the DB or API
 const serviceOptions = [
@@ -61,20 +61,33 @@ const packageTypeOptions = Object.keys(PackageType)
     value: PackageType[key as keyof typeof PackageType].toString(),
   }));
 
-export const AWBForm = forwardRef((_, ref) => {
+const awbPaymentOptions = Object.keys(AwbPaymentType)
+  .filter(key => isNaN(Number(key)))
+  .map(key => ({
+    label: key,
+    value: AwbPaymentType[key as keyof typeof AwbPaymentType].toString(),
+  }));
+
+type AWBFormProps = {
+  initialCounty?: keyof typeof countiesAndCities | "";
+  initialCity?: string;
+  initialClientReference: string;
+};
+
+export const AWBForm = forwardRef(({ initialCounty = "", initialCity = "", initialClientReference = "" }: AWBFormProps, ref) => {
   const [packageType, setPackageType] = useState<PackageType>(PackageType.PARCEL); // Default to PARCEL
-  const [numOfPackages, setNumOfPackages] = useState(1);
-  const [packages, setPackages] = useState([
-    { weight: 1, width: 0, height: 0, length: 0 }
-  ]);
-  const [codAmount, setCodAmount] = useState(0); // Cash on Delivery amount
-  const [services, setServices] = useState("24h"); // Default to "24h" - TODO: should be pulled from the Services API & logic needs to be updated
-  const [personalDelivery, setPersonalDelivery] = useState(false);
+  const [nrOfParcels, setNrOfParcels] = useState(1);
+  const [packages, setPackages] = useState([{ weight: 1, width: 0, height: 0, length: 0 }]);
+  const [county, setCounty] = useState<keyof typeof countiesAndCities | "">(initialCounty);
+  const [city, setCity] = useState(initialCity);
+  const [repayment, setRepayment] = useState(0); // Cash on Delivery amount
+  const [service, setService] = useState("24h"); // Default to "24h" - TODO: should be pulled from the Services API & logic needs to be updated TODO trebuie sa fie enum
+  const [lockerFirstMile, setLockerFirstMile] = useState(false); // Personal delivery to Easybox
   const [insuredValue, setInsuredValue] = useState(0);
-  const [clientReference, setClientReference] = useState(0);
+  const [clientReference, setClientReference] = useState(initialClientReference);
   const [observation, setObservation] = useState("");
-  const [county, setCounty] = useState<keyof typeof countiesAndCities | "">("");
-  const [city, setCity] = useState("");
+  const [awbPayment, setAwbPayment] = useState(AwbPaymentType.CLIENT);
+
   const [errors, setErrors] = useState({
     numOfPackages: false,
     parcelWeight: false,
@@ -86,9 +99,9 @@ export const AWBForm = forwardRef((_, ref) => {
   });
 
   const handlePackageTypeChange = useCallback((value: string) => setPackageType(Number(value) as PackageType), []);
-  const handleNumOfPackagesChange = useCallback((value: string) => {
+  const handleNrOfParcelsChange = useCallback((value: string) => {
     const newNum = Math.max(1, Number(value));
-    setNumOfPackages(newNum);
+    setNrOfParcels(newNum);
     setPackages((prev) => {
       if (newNum > prev.length) {
         return [
@@ -107,15 +120,17 @@ export const AWBForm = forwardRef((_, ref) => {
       )
     );
   };
-  const handleCodAmountChange = useCallback((value: string) => setCodAmount(Number(value)), []);
-  const handleServicesChange = useCallback((value: string) => setServices(value), []);
+  const handleRepayment = useCallback((value: string) => setRepayment(Number(value)), []);
+  const handleServiceChange = useCallback((value: string) => setService(value), []);
+  const handleLockerFirstMileChange = useCallback((newChecked: boolean) => setLockerFirstMile(newChecked), []);
   const handleInsuredValueChange = useCallback((value: string) => setInsuredValue(Number(value)), []);
-  const handleClientReferenceChange = useCallback((value: string) => setClientReference(Number(value)), []);
+  const handleClientReferenceChange = useCallback((value: string) => setClientReference(value), []);
   const handleObservationChange = useCallback((value: string) => setObservation(value), []);
+  const handleAwbPaymentChange = useCallback((value: string) => setAwbPayment(Number(value) as AwbPaymentType), []);
 
   const validateForm = () => {
     const newErrors = {
-      numOfPackages: numOfPackages <= 0,
+      numOfPackages: nrOfParcels <= 0,
       parcelWeight: packages.some((p) => p.weight <= 0),
       parcelWidth: packages.some((p) => p.width <= 0),
       parcelHeight: packages.some((p) => p.height <= 0),
@@ -127,26 +142,31 @@ export const AWBForm = forwardRef((_, ref) => {
     return !Object.values(newErrors).some((error) => error);
   };
 
+  useEffect(() => {
+    setCounty(initialCounty);
+    setCity(initialCity);
+    console.log("Setting initial county:", initialClientReference);
+    setClientReference(initialClientReference);
+  }, [initialCounty, initialCity, initialClientReference]);
+
   useImperativeHandle(ref, () => ({
     getFormData: () => ({
       packageType,
-      numOfPackages,
+      nrOfParcels,
       packages,
-      codAmount,
-      services,
-      personalDelivery,
+      county,
+      city,
+      repayment,
+      service,
+      lockerFirstMile,
       insuredValue,
       clientReference,
       observation,
-      county,
-      city,
+      awbPayment,
     }),
     validateForm,
   }));
-  const handlePersonalDeliveryChange = useCallback(
-    (newChecked: boolean) => setPersonalDelivery(newChecked),
-    []
-  );
+
 
   return (
     <Form onSubmit={() => { }} method="post">
@@ -162,8 +182,8 @@ export const AWBForm = forwardRef((_, ref) => {
         <TextField
           label="No. of Packages"
           type="number"
-          value={numOfPackages.toString()}
-          onChange={handleNumOfPackagesChange}
+          value={nrOfParcels.toString()}
+          onChange={handleNrOfParcelsChange}
           autoComplete="off"
           requiredIndicator
           error={errors.numOfPackages ? "Number of packages must be greater than 0." : undefined}
@@ -250,21 +270,21 @@ export const AWBForm = forwardRef((_, ref) => {
         <TextField
           label="Cash on Delivery Amount (RON)"
           type="number"
-          value={codAmount.toString()}
-          onChange={handleCodAmountChange}
+          value={repayment.toString()}
+          onChange={handleRepayment}
           autoComplete="off"
         />
         <Select
           label="Services"
           options={serviceOptions}
-          onChange={handleServicesChange}
-          value={services}
+          onChange={handleServiceChange}
+          value={service}
         />
 
         <Checkbox
           label="Personal Delivery to Easybox"
-          checked={personalDelivery}
-          onChange={handlePersonalDeliveryChange}
+          checked={lockerFirstMile}
+          onChange={handleLockerFirstMileChange}
         />
         <p> Enable this field only if you want personal delivery to easybox.</p>
 
@@ -281,8 +301,7 @@ export const AWBForm = forwardRef((_, ref) => {
 
         <TextField
           label="Client Reference"
-          type="number"
-          value={clientReference.toString()}
+          value={clientReference}
           onChange={handleClientReferenceChange}
           autoComplete="off"
         />
@@ -295,7 +314,14 @@ export const AWBForm = forwardRef((_, ref) => {
           autoComplete="off"
           multiline
         />
+
+        <Select
+          label="Awb Payment"
+          options={awbPaymentOptions}
+          onChange={handleAwbPaymentChange}
+          value={awbPayment.toString()}
+        />
       </FormLayout>
-    </Form>
+    </Form >
   );
 });

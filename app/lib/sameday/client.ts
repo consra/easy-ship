@@ -115,7 +115,7 @@ export class SamedayClient {
         });
 
         const responseText = await response.text();
-        
+
         console.log('===================response');
         console.log(responseText);
 
@@ -133,11 +133,11 @@ export class SamedayClient {
         if (response.status === 401) {
           // Clear token and try again if unauthorized
           this.persistentDataHandler.clear();
-          
+
           if (try_count < 2) {
             continue;
           }
-          
+
           throw new SamedayAuthenticationException(
             'Authentication exception',
             rawResponse
@@ -217,7 +217,7 @@ export class SamedayClient {
 
     return response.getToken();
   }
-  
+
   /**
    * Get available services
    * 
@@ -240,6 +240,63 @@ export class SamedayClient {
     return new SamedayAuthenticateResponse(rawResponse);
   }
 
+ /**
+   * Post a new AWB as a form (application/x-www-form-urlencoded)
+   * 
+   * @param {string} endpoint - The endpoint to post to (e.g. '/client/awb/orderID')
+   * @param {Record<string, any>} formData  
+   * @returns {Promise<any>}
+   */
+  async postFormAwb(endpoint: string, formData: Record<string, any>): Promise<any> {
+    // Serialize formData to application/x-www-form-urlencoded
+    const params = new URLSearchParams();
+
+    // Helper to flatten nested objects/arrays using bracket notation
+    function appendFormData(data: any, prefix = '') {
+      if (typeof data === 'object' && data !== null && !Array.isArray(data)) {
+        for (const key in data) {
+          appendFormData(data[key], prefix ? `${prefix}[${key}]` : key);
+        }
+      } else if (Array.isArray(data)) {
+        data.forEach((value, idx) => {
+          appendFormData(value, `${prefix}[${idx}]`);
+        });
+      } else if (data !== undefined && data !== null) {
+        params.append(prefix, String(data));
+      }
+    }
+
+    console.log('postFormAwb', endpoint, formData);
+    appendFormData(formData);
+
+    const url = this.host + endpoint;
+
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'User-Agent': 'JS-SDK/' + SamedayClient.VERSION
+    };
+
+ 
+    // If you need authentication, add token here
+    // headers['X-Auth-Token'] = await this.getToken();
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: params.toString(),
+      // @ts-ignore
+      timeout: 30000
+    });
+
+    const responseText = await response.text();
+
+    return {
+      status: response.status,
+      headers: Object.fromEntries(response.headers.entries()),
+      body: responseText
+    };
+  }
+
   /**
    * Post a new AWB
    * 
@@ -251,6 +308,7 @@ export class SamedayClient {
     return new SamedayPostAwbResponse(request, rawResponse);
   }
 }
+
 
 /**
  * Base exception for SDK errors.
@@ -267,7 +325,7 @@ export class SamedaySDKException extends Error {
  */
 export class SamedayAuthenticationException extends SamedaySDKException {
   rawResponse: any;
-  
+
   constructor(message: string, rawResponse: any) {
     super(message);
     this.name = 'SamedayAuthenticationException';
@@ -280,7 +338,7 @@ export class SamedayAuthenticationException extends SamedaySDKException {
  */
 export class SamedayAuthorizationException extends SamedaySDKException {
   rawResponse: any;
-  
+
   constructor(message: string, rawResponse: any) {
     super(message);
     this.name = 'SamedayAuthorizationException';
@@ -293,7 +351,7 @@ export class SamedayAuthorizationException extends SamedaySDKException {
  */
 export class SamedayBadRequestException extends SamedaySDKException {
   rawResponse: any;
-  
+
   constructor(message: string, rawResponse: any) {
     super(message);
     this.name = 'SamedayBadRequestException';
@@ -306,7 +364,7 @@ export class SamedayBadRequestException extends SamedaySDKException {
  */
 export class SamedayNotFoundException extends SamedaySDKException {
   rawResponse: any;
-  
+
   constructor(message: string, rawResponse: any) {
     super(message);
     this.name = 'SamedayNotFoundException';
@@ -319,7 +377,7 @@ export class SamedayNotFoundException extends SamedaySDKException {
  */
 export class SamedayServerException extends SamedaySDKException {
   rawResponse: any;
-  
+
   constructor(message: string, rawResponse: any) {
     super(message);
     this.name = 'SamedayServerException';
@@ -332,7 +390,7 @@ export class SamedayServerException extends SamedaySDKException {
  */
 export class SamedayOtherException extends SamedaySDKException {
   rawResponse: any;
-  
+
   constructor(message: string, rawResponse: any) {
     super(message);
     this.name = 'SamedayOtherException';
@@ -346,7 +404,7 @@ export class SamedayOtherException extends SamedaySDKException {
 export class SamedayAuthenticateRequest {
   private username: string;
   private password: string;
-  
+
   constructor(username: string, password: string) {
     this.username = username;
     this.password = password;
@@ -379,7 +437,7 @@ export class SamedayAuthenticateResponse {
   private rawResponse: any;
   private token: string = '';
   private expireAt: Date = new Date();
-  
+
   constructor(rawResponse: any) {
     this.rawResponse = rawResponse;
     this.parseResponse();
@@ -388,7 +446,7 @@ export class SamedayAuthenticateResponse {
   private parseResponse(): void {
     const body = JSON.parse(this.rawResponse.getBody());
     this.token = body.token;
-    
+
     // Parse and validate the expiration date
     const expireAt = new Date(body.expire_at);
     if (isNaN(expireAt.getTime())) {
