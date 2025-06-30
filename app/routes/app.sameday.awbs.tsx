@@ -51,8 +51,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   return { orders };
 };
 
-
-
 export default function SamedayAwbs() {
   const { orders } = useLoaderData<typeof loader>();
   const [selectedOrder, setSelectedOrder] = useState<any>(null);
