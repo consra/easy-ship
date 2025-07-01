@@ -1,4 +1,5 @@
 import { Checkbox, Form, FormLayout, Select, TextField } from "@shopify/polaris";
+import { countiesAndCities } from "app/lib/sameday/locations";
 import { PackageType, AwbPaymentType } from "app/lib/sameday/requests/post-awb";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useState } from "react";
 
@@ -7,52 +8,6 @@ const serviceOptions = [
   { label: "24h", value: "24h" },
   { label: "Locker Nextday", value: "locker-nextday" },
 ];
-
-// TODO: check if this is the correct map
-export const countiesAndCities = {
-  "Alba": ["Alba Iulia", "Aiud", "Blaj", "Cugir", "Sebeș"],
-  "Arad": ["Arad", "Chișineu-Criș", "Curtici", "Ineu", "Lipova"],
-  "Argeș": ["Pitești", "Câmpulung", "Curtea de Argeș", "Mioveni", "Ștefănești"],
-  "Bacău": ["Bacău", "Onești", "Moinești", "Comănești", "Buhuși"],
-  "Bihor": ["Oradea", "Salonta", "Marghita", "Beiuș", "Valea lui Mihai"],
-  "Bistrița-Năsăud": ["Bistrița", "Năsăud", "Beclean", "Sângeorz-Băi"],
-  "Botoșani": ["Botoșani", "Dorohoi", "Darabani", "Săveni"],
-  "Brașov": ["Brașov", "Făgăraș", "Codlea", "Râșnov", "Săcele"],
-  "Brăila": ["Brăila", "Ianca", "Însurăței", "Făurei"],
-  "București": ["Sector 1", "Sector 2", "Sector 3", "Sector 4", "Sector 5", "Sector 6"],
-  "Buzău": ["Buzău", "Râmnicu Sărat", "Nehoiu", "Pătârlagele"],
-  "Caraș-Severin": ["Reșița", "Caransebeș", "Bocșa", "Oravița", "Moldova Nouă"],
-  "Călărași": ["Călărași", "Oltenița", "Budești", "Fundulea"],
-  "Cluj": ["Cluj-Napoca", "Turda", "Dej", "Câmpia Turzii", "Gherla"],
-  "Constanța": ["Constanța", "Mangalia", "Medgidia", "Năvodari", "Cernavodă"],
-  "Covasna": ["Sfântu Gheorghe", "Târgu Secuiesc", "Covasna", "Baraolt"],
-  "Dâmbovița": ["Târgoviște", "Moreni", "Pucioasa", "Găești", "Titu"],
-  "Dolj": ["Craiova", "Băilești", "Calafat", "Filiași", "Segarcea"],
-  "Galați": ["Galați", "Tecuci", "Târgu Bujor", "Berești"],
-  "Giurgiu": ["Giurgiu", "Bolintin-Vale", "Mihăilești"],
-  "Gorj": ["Târgu Jiu", "Motru", "Rovinari", "Târgu Cărbunești", "Bumbești-Jiu"],
-  "Harghita": ["Miercurea Ciuc", "Odorheiu Secuiesc", "Gheorgheni", "Toplița", "Cristuru Secuiesc"],
-  "Hunedoara": ["Deva", "Hunedoara", "Petroșani", "Vulcan", "Lupeni"],
-  "Ialomița": ["Slobozia", "Fetești", "Urziceni", "Țăndărei", "Amara"],
-  "Iași": ["Iași", "Pașcani", "Târgu Frumos", "Hârlău", "Podu Iloaiei"],
-  "Ilfov": ["Buftea", "Voluntari", "Otopeni", "Pantelimon", "Popești-Leordeni"],
-  "Maramureș": ["Baia Mare", "Sighetu Marmației", "Borșa", "Vișeu de Sus", "Târgu Lăpuș"],
-  "Mehedinți": ["Drobeta-Turnu Severin", "Orșova", "Strehaia", "Vânju Mare"],
-  "Mureș": ["Târgu Mureș", "Reghin", "Sighișoara", "Târnăveni", "Luduș"],
-  "Neamț": ["Piatra Neamț", "Roman", "Târgu Neamț", "Bicaz"],
-  "Olt": ["Slatina", "Caracal", "Balș", "Corabia", "Drăgănești-Olt"],
-  "Prahova": ["Ploiești", "Câmpina", "Băicoi", "Breaza", "Mizil"],
-  "Sălaj": ["Zalău", "Șimleu Silvaniei", "Jibou", "Cehu Silvaniei"],
-  "Satu Mare": ["Satu Mare", "Carei", "Negrești-Oaș", "Tășnad", "Livada"],
-  "Sibiu": ["Sibiu", "Mediaș", "Cisnădie", "Avrig", "Agnita"],
-  "Suceava": ["Suceava", "Fălticeni", "Rădăuți", "Câmpulung Moldovenesc", "Vatra Dornei"],
-  "Teleorman": ["Alexandria", "Turnu Măgurele", "Roșiorii de Vede", "Zimnicea", "Videle"],
-  "Timiș": ["Timișoara", "Lugoj", "Sânnicolau Mare", "Jimbolia", "Recaș"],
-  "Tulcea": ["Tulcea", "Măcin", "Babadag", "Isaccea", "Sulina"],
-  "Vâlcea": ["Râmnicu Vâlcea", "Drăgășani", "Băbeni", "Călimănești", "Horezu"],
-  "Vaslui": ["Vaslui", "Bârlad", "Huși", "Murgeni"],
-  "Vrancea": ["Focșani", "Adjud", "Mărășești", "Panciu", "Odobești"],
-};
 
 const packageTypeOptions = Object.keys(PackageType)
   .filter(key => isNaN(Number(key)))
