@@ -1,11 +1,9 @@
 /**
  * Class that handles HTTP request and response processing.
  */
-import { SamedayGetAwbsRequest, SamedayGetAwbsResponse } from './requests/awbs';
-import { SamedayGetPickupPointsRequest, SamedayGetPickupPointsResponse } from './requests/pickup-points';
-import { SamedayGetServicesRequest, SamedayGetServicesResponse } from './requests/services';
-import { SamedayPostAwbRequest, SamedayPostAwbResponse } from './requests/post-awb';
 import { PrismaPersistentDataHandler } from './prisma-handler';
+import { SamedayGetPickupPointsRequest, SamedayGetPickupPointsResponse } from './requests/pickup-points';
+import { SamedayGetServicesResponse } from './requests/services';
 
 export class SamedayClient {
   static VERSION = '2.4.1';
@@ -53,17 +51,6 @@ export class SamedayClient {
   async getPickupPoints(request: SamedayGetPickupPointsRequest): Promise<SamedayGetPickupPointsResponse> {
     const rawResponse = await this.sendRequest(request.buildRequest());
     return new SamedayGetPickupPointsResponse(request, rawResponse);
-  }
-
-  /**
-   * Get AWBs
-   * 
-   * @param {SamedayGetAwbsRequest} request
-   * @returns {Promise<SamedayGetAwbsResponse>}
-   */
-  async getAWBs(request: SamedayGetAwbsRequest): Promise<SamedayGetAwbsResponse> {
-    const rawResponse = await this.sendRequest(request.buildRequest());
-    return new SamedayGetAwbsResponse(request, rawResponse);
   }
 
   /**
@@ -303,17 +290,6 @@ export class SamedayClient {
       headers: Object.fromEntries(response.headers.entries()),
       body: responseText
     };
-  }
-
-  /**
-   * Post a new AWB
-   * 
-   * @param {SamedayPostAwbRequest} request - The request object
-   * @returns {Promise<SamedayPostAwbResponse>} - The response
-   */
-  async postAwb(request: SamedayPostAwbRequest): Promise<SamedayPostAwbResponse> {
-    const rawResponse = await this.sendRequest(request.buildRequest());
-    return new SamedayPostAwbResponse(request, rawResponse);
   }
 }
 
