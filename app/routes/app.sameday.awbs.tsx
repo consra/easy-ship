@@ -1,4 +1,4 @@
-import { LoaderFunctionArgs } from "@remix-run/node";
+import { json, LoaderFunctionArgs } from "@remix-run/node";
 import { useLoaderData } from "@remix-run/react";
 import {
   Button,
@@ -16,6 +16,7 @@ import { IndexTableHeading } from "@shopify/polaris/build/ts/src/components/Inde
 import { NonEmptyArray } from "@shopify/polaris/build/ts/src/types";
 import { AWBForm } from "app/components/AWBForm";
 import { prisma } from 'app/db.server';
+import { createSamedayClient } from "app/service/client.service";
 
 import { authenticate } from "app/shopify.server";
 import { useCallback, useRef, useState } from "react";
@@ -42,13 +43,84 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     throw new Response("⚠️ Shop parameter is required...", { status: 400 });
   }
 
-  // fetch Order AWBs from the database
+  // Fetch Order AWBs from the database
   const orders = await prisma.orderAwb.findMany({
     where: { shop },
     orderBy: { createdAt: "desc" },
   });
 
   return { orders };
+};
+
+const flattenFormData = (form: any) => {
+  const flat: Record<string, any> = {};
+  for (const key in form) {
+    if (Array.isArray(form[key])) {
+      form[key].forEach((item: any, idx: number) => {
+        for (const subKey in item) {
+          flat[`form[packages][${idx}][${subKey}]`] = item[subKey];
+        }
+      });
+    } else {
+      flat[`form[${key}]`] = form[key];
+    }
+  }
+  return flat;
+}
+
+export const action = async ({ request }: any) => {
+  console.log("\n==================== [AWB ACTION START] ====================\n");
+
+  try {
+    const { session } = await authenticate.admin(request);
+    const shop = session.shop;
+    if (!shop) {
+      console.error("\n❌❌❌ [AWB ACTION ERROR] Shop not found in session.\n");
+      return json({ error: "Shop not found" }, { status: 400 });
+    }
+
+    const client = await createSamedayClient(shop);
+    const formData = await request.json();
+    console.log("📦📦📦 Received JSON body:", formData);
+
+    const orderId = formData.orderId;
+    if (!orderId) {
+      console.error("\n⚠️⚠️⚠️ [AWB ACTION ERROR] orderId missing from request.\n");
+      return json({ error: "orderId is required" }, { status: 400 });
+    }
+
+    const { orderId: _, ...payloadData } = formData;
+
+    console.log("🧹 Flattening payload data...");
+    const flatPayloadData = flattenFormData(payloadData);
+    console.log("📝📝📝 Flattened payload:", flatPayloadData);
+
+    console.log("Sending request to Sameday API...");
+    const samedayResponse = await client.postFormAwb(
+      `/client/awb/${orderId}`,
+      flatPayloadData
+    );
+
+    console.log("\n==================== [AWB ACTION] Sameday response:", samedayResponse);
+    console.log("\n==================== [AWB ACTION END] =====================\n");
+
+    if (samedayResponse.status === 200) {
+      return json({ success: true, data: samedayResponse });
+    } else {
+      return json(
+        {
+          success: false,
+          error: samedayResponse.body || "❌❌❌ Sameday API error ❌❌❌",
+          status: samedayResponse.status,
+        },
+        { status: samedayResponse.status }
+      );
+    }
+  } catch (error: any) {
+    console.error("\n🔥🔥🔥 [AWB ACTION ERROR] Error occurred:", error, "\n");
+    console.log("\n==================== [AWB ACTION END] =====================\n");
+    return json({ error: error.message || "Unknown error" }, { status: 500 });
+  }
 };
 
 export default function SamedayAwbs() {
@@ -138,23 +210,9 @@ export default function SamedayAwbs() {
     link.remove();
   }, []);
 
-  function appendFormData(data: any, prefix = '', params = new URLSearchParams()) {
-    if (typeof data === 'object' && data !== null && !Array.isArray(data)) {
-      for (const key in data) {
-        appendFormData(data[key], prefix ? `${prefix}[${key}]` : key, params);
-      }
-    } else if (Array.isArray(data)) {
-      data.forEach((value, idx) => {
-        appendFormData(value, `${prefix}[${idx}]`, params);
-      });
-    } else if (data !== undefined && data !== null) {
-      params.append(prefix, String(data));
-    }
-    return params;
-  }
-
   const generateFormAWB = async (order: any, formData: any) => {
-    console.log({ order })
+    console.log("\n==================== [GENERATE AWB START] ====================\n");
+
     try {
       const payload: Record<string, any> = {
         form: {
@@ -164,7 +222,7 @@ export default function SamedayAwbs() {
           county: formData.county || order.shipping_address.province,
           city: formData.city || order.shipping_address.city,
           repayment: formData.repayment,
-          service: formData.service || 1,
+          service: 0, //formData.service || 1,
           lockerFirstMile: formData.lockerFirstMile || null,
           insuredValue: formData.insuredValue,
           clientReference: formData.clientReference,
@@ -173,26 +231,34 @@ export default function SamedayAwbs() {
         }
       };
 
-      const params = appendFormData(payload);
-      const response = await fetch(`https://samedayapp.sameday.ro/client/awb/${order.orderId}`, {
+      console.log("📦 [AWB] Payload to send:", payload);
+
+      const response = await fetch(`/app/sameday/awbs`, {
         method: "POST",
         headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
+          'Content-Type': 'application/json'
         },
-        body: params.toString(),
+        body: JSON.stringify({
+          ...payload.form,
+          orderId: order.orderId,
+        }),
       });
 
-      if (!response.ok) {
-        throw new Error("🔴 Failed to create AWB...");
-      }
+      console.log("🌐 [AWB] Request sent to /app/sameday/awbs");
 
       const text = await response.text();
-      console.log("🟢 AWB created! Response:", text);
-      // handle response as needed
+      if (!response.ok) {
+        console.error("❌ [AWB] Failed to create AWB. Status:", response.status);
+        throw new Error("🔴 Failed to create AWB...");
+      } else {
+        console.log("✅ [AWB] AWB created! Response:", response.status);
+        // TODO: update the order in the database with the new AWB number and PDF link or whatever the shitday API returns
+      }
 
     } catch (error) {
-      console.error("Error creating AWB → ", error);
+      console.error("🔥 [AWB] Error creating AWB:", error);
     }
+    console.log("\n==================== [GENERATE AWB END] =====================\n");
   };
 
   return (

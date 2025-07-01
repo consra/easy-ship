@@ -9,7 +9,7 @@ import { PrismaPersistentDataHandler } from './prisma-handler';
 
 export class SamedayClient {
   static VERSION = '2.4.1';
-  static API_HOST = 'https://sameday-api.demo.zitec.com';
+  static API_HOST = 'https://samedayapp.sameday.ro';
 
   private username: string;
   private password: string;
@@ -240,14 +240,17 @@ export class SamedayClient {
     return new SamedayAuthenticateResponse(rawResponse);
   }
 
- /**
-   * Post a new AWB as a form (application/x-www-form-urlencoded)
-   * 
-   * @param {string} endpoint - The endpoint to post to (e.g. '/client/awb/orderID')
-   * @param {Record<string, any>} formData  
-   * @returns {Promise<any>}
-   */
+  /**
+    * Post a new AWB as a form (application/x-www-form-urlencoded)
+    * 
+    * @param {string} endpoint - The endpoint to post to (e.g. '/client/awb/orderID')
+    * @param {Record<string, any>} formData  
+    * @returns {Promise<any>}
+    */
   async postFormAwb(endpoint: string, formData: Record<string, any>): Promise<any> {
+
+    console.log("\n==================== [POST FORM AWB START] ====================\n");
+
     // Serialize formData to application/x-www-form-urlencoded
     const params = new URLSearchParams();
 
@@ -266,19 +269,19 @@ export class SamedayClient {
       }
     }
 
-    console.log('postFormAwb', endpoint, formData);
     appendFormData(formData);
 
     const url = this.host + endpoint;
+    console.log(`🌐🌐🌐 [POST FORM AWB] URL: ${url}`);
 
     const headers: Record<string, string> = {
       'Content-Type': 'application/x-www-form-urlencoded',
-      'User-Agent': 'JS-SDK/' + SamedayClient.VERSION
     };
 
- 
     // If you need authentication, add token here
-    // headers['X-Auth-Token'] = await this.getToken();
+    headers['X-Auth-Token'] = await this.getToken();
+    console.log("📝 [POST FORM AWB] BODY:", params.toString());
+    console.log("📝 [POST FORM AWB] HEADERS:", headers);
 
     const response = await fetch(url, {
       method: 'POST',
@@ -288,7 +291,12 @@ export class SamedayClient {
       timeout: 30000
     });
 
+    console.log(`📬 [POST FORM AWB] Response status: ${response.status}`);
+
     const responseText = await response.text();
+    console.log("📦 [POST FORM AWB] Response body:", responseText);
+
+    console.log("\n==================== ✅ [POST FORM AWB END] =====================\n");
 
     return {
       status: response.status,

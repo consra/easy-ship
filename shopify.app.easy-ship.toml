@@ -3,7 +3,7 @@
 client_id = "18861815013c105ea81bd252767d9a6e"
 name = "easy-ship"
 handle = "easy-ship-3"
-application_url = "https://cottage-freely-banner-solomon.trycloudflare.com"
+application_url = "https://baskets-stand-rural-offices.trycloudflare.com"
 embedded = true
 
 [build]
@@ -15,7 +15,7 @@ api_version = "2025-04"
 
   [[webhooks.subscriptions]]
   topics = [ "orders/create" ]
-  uri = "https://steady-speech-collectible-fatty.trycloudflare.com/webhooks/orders"
+  uri = "https://baskets-stand-rural-offices.trycloudflare.com/webhooks/orders"
   compliance_topics = [ "customers/data_request", "customers/redact", "shop/redact" ]
 
   [[webhooks.subscriptions]]
@@ -32,13 +32,13 @@ scopes = "read_customers,read_orders,read_themes,write_delivery_customizations,w
 
 [auth]
 redirect_urls = [
-  "https://cottage-freely-banner-solomon.trycloudflare.com/auth/callback",
-  "https://cottage-freely-banner-solomon.trycloudflare.com/auth/shopify/callback",
-  "https://cottage-freely-banner-solomon.trycloudflare.com/api/auth/callback"
+  "https://baskets-stand-rural-offices.trycloudflare.com/auth/callback",
+  "https://baskets-stand-rural-offices.trycloudflare.com/auth/shopify/callback",
+  "https://baskets-stand-rural-offices.trycloudflare.com/api/auth/callback"
 ]
 
 [app_proxy]
-url = "https://cottage-freely-banner-solomon.trycloudflare.com"
+url = "https://baskets-stand-rural-offices.trycloudflare.com"
 subpath = "easy-ship"
 prefix = "apps"
 
