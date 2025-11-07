@@ -1,9 +1,11 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
-client_id = "18861815013c105ea81bd252767d9a6e"
+client_id = "2074b4a05629cfb6affbedc6500ef9a6"
 name = "easy-ship"
+
 handle = "easy-ship-3"
 application_url = "https://baskets-stand-rural-offices.trycloudflare.com"
+
 embedded = true
 
 [build]
@@ -11,8 +13,6 @@ automatically_update_urls_on_dev = true
 include_config_on_deploy = true
 
 [webhooks]
-api_version = "2025-04"
-
   [[webhooks.subscriptions]]
   topics = [ "orders/create" ]
   uri = "https://baskets-stand-rural-offices.trycloudflare.com/webhooks/orders"
@@ -26,9 +26,12 @@ api_version = "2025-04"
   topics = [ "app/uninstalled" ]
   uri = "/webhooks/app/uninstalled"
 
+api_version = "2026-01"
+
+
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "read_customers,read_orders,read_themes,write_delivery_customizations,write_products,read_locations"
+scopes = "read_customers,read_locations,read_orders,read_themes,write_delivery_customizations,write_products"
 
 [auth]
 redirect_urls = [

@@ -1,4 +1,5 @@
 name = "cart-picker"
+uid = "d8db2dac-cc86-b2c9-c8b0-0b23e454037224e8d372"
 type = "theme"
 extension_points = [
   "theme.cart",

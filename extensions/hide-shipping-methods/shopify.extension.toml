@@ -3,6 +3,7 @@ api_version = "2025-01"
 [[extensions]]
 name = "t:name"
 handle = "hide-shipping-methods"
+uid = "3c94e14a-918e-0889-e908-413f29e3800cb607a115"
 type = "function"
 
 description = "t:description"
