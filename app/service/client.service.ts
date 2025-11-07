@@ -13,7 +13,7 @@ export const createSamedayClient = async (shop: string) => {
     return new SamedayClient(
         settings.username,
         settings.password,
-        process.env.SAME_DAY_API_URL || 'https://sameday-api.demo.zitec.com',
+        process.env.SAME_DAY_API_URL || 'https://samedayapp.sameday.ro',
         'Shopify App',
         '1.0.0',
         shop

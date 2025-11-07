@@ -4,6 +4,10 @@ import db from "../db.server";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { shop, session, topic } = await authenticate.webhook(request);
+  if (!session) {
+    console.log(`No session found for ${shop}`);
+    return new Response('No session, cannot process', { status: 400 });
+  }
 
   console.log(`Received ${topic} webhook for ${shop}`);
 

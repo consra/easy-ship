@@ -2,7 +2,10 @@
 
 client_id = "2074b4a05629cfb6affbedc6500ef9a6"
 name = "easy-ship"
-application_url = "https://example.com"
+
+handle = "easy-ship-3"
+application_url = "https://baskets-stand-rural-offices.trycloudflare.com"
+
 embedded = true
 
 [build]
@@ -10,11 +13,37 @@ automatically_update_urls_on_dev = true
 include_config_on_deploy = true
 
 [webhooks]
+  [[webhooks.subscriptions]]
+  topics = [ "orders/create" ]
+  uri = "https://baskets-stand-rural-offices.trycloudflare.com/webhooks/orders"
+  compliance_topics = [ "customers/data_request", "customers/redact", "shop/redact" ]
+
+  [[webhooks.subscriptions]]
+  topics = [ "app/scopes_update" ]
+  uri = "/webhooks/app/scopes_update"
+
+  [[webhooks.subscriptions]]
+  topics = [ "app/uninstalled" ]
+  uri = "/webhooks/app/uninstalled"
+
 api_version = "2026-01"
+
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
 scopes = "read_customers,read_locations,read_orders,read_themes,write_delivery_customizations,write_products"
 
 [auth]
-redirect_urls = [ "https://example.com/api/auth" ]
+redirect_urls = [
+  "https://baskets-stand-rural-offices.trycloudflare.com/auth/callback",
+  "https://baskets-stand-rural-offices.trycloudflare.com/auth/shopify/callback",
+  "https://baskets-stand-rural-offices.trycloudflare.com/api/auth/callback"
+]
+
+[app_proxy]
+url = "https://baskets-stand-rural-offices.trycloudflare.com"
+subpath = "easy-ship"
+prefix = "apps"
+
+[pos]
+embedded = false

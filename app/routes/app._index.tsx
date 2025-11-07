@@ -241,8 +241,9 @@ export default function Index() {
               <div style={{ 
                 padding: '20px', 
                 background: 'linear-gradient(90deg, #f9fafb 0%, #f4f6f8 100%)',
-                borderRadius: '8px 8px 0 0',
-                borderBottom: '1px solid #e1e3e5'
+                borderRadius: '8px',
+                borderBottom: '1px solid #e1e3e5',
+                 boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)'
               }}>
                 <InlineStack align="center" gap="400">
                   <div style={{ fontSize: '32px' }}>🚚</div>
@@ -257,13 +258,15 @@ export default function Index() {
                 </InlineStack>
               </div>
               
-              <BlockStack gap="500" padding="500">
+              <BlockStack gap="500">
+                <div style={{ paddingTop: '20px' }}>
                 <Banner
                   title="Currently Supporting Sameday Courier"
                   tone="info"
                 >
                   <p>We're working on adding more courier services. Stay tuned for updates!</p>
                 </Banner>
+               </div>
                 
                 <div style={{ 
                   padding: '20px',
@@ -288,7 +291,7 @@ export default function Index() {
                     <div>
                       <Button
                         onClick={() => setShowThemes(!showThemes)}
-                        primary
+                        variant="primary"
                       >
                         {showThemes ? 'Hide Themes' : 'Select Theme to Activate'}
                       </Button>
@@ -320,11 +323,11 @@ export default function Index() {
                                       {isLive ? '🟢' : '🎨'}
                                     </div>
                                     <div>
-                                      <Text variant="bodyMd" fontWeight="bold">
+                                      <Text as="span" variant="bodyMd" fontWeight="bold">
                                         {name}
                                       </Text>
                                       {isLive && (
-                                        <Text variant="bodySm" color="success">
+                                        <Text as="span" variant="bodySm" tone="success">
                                           Live theme
                                         </Text>
                                       )}
